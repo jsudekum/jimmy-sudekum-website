@@ -1,0 +1,65 @@
+# Jimmy Sudekum | Editor
+
+A standalone portfolio and built-in editor. The site runs as a single Node process. There is no build step, hosted CMS account or runtime package installation.
+
+## Open the site
+
+On this Mac, double-click **Start Portfolio.command**. Keep its Terminal window open while reviewing. You can also use Node.js 22 or newer and run `npm start` in this folder.
+
+- [Portfolio](http://127.0.0.1:4173/)
+- [More Work](http://127.0.0.1:4173/more-work)
+- [Editor](http://127.0.0.1:4173/admin)
+
+Scroll or swipe vertically to move one panel at a time. The title is also clickable. The arrow keys, Page Up and Page Down move between panels. Home and End jump to the title and bio.
+
+Select a project and press Play. Escape, browser Back, a downward swipe, or a tap on the black margin returns to the same project. An embedded provider may take keyboard focus when you interact with its controls. Use the margin or Back in that case. A player in fullscreen may use the first Escape to leave fullscreen.
+
+## Change the portfolio
+
+1. Open **Editor**. Click a project title or choose **Add project**.
+2. Enter the title and any confirmed credits. Leave unknown fields blank.
+3. Paste a YouTube, Vimeo, MP4, WebM or HLS link. You can also upload an MP4 or WebM up to 512 MB. An H.264 MP4 with AAC audio is the preferred upload for compatibility.
+4. Choose a landscape JPG, PNG or WebP cover. A 16 × 9 image works best. The optional preview plays silently on Home. Use the phone slider to adjust the crop.
+5. Choose **Save to draft**. Use the arrows to set order. The menu beside a project moves it between **Home**, **More Work** and **Hidden**. A hidden project stays available to edit. Its files can still be reached by anyone with the file link.
+6. Edit the bio and email at the bottom. Select **Preview** to review the draft, then **Publish** to update the site. Reload any already-open portfolio tab to see the update.
+
+A draft belongs to the current browser tab. Publish before closing the tab. **Discard changes** clears the draft. **Restore previous version** immediately switches the live site back one publication. Removing a project keeps its uploaded files on disk so restoration works. Treat uploaded media as public.
+
+## Content to confirm before launch
+
+The title, bio, card order and YoungLA credits follow the supplied mockup. The email comes from Jimmy’s [contact page](https://www.jimmysudekum.com/about). The two short, silent previews are cropped excerpts from the [supplied video](https://cdn.savedly.net/6jdf8eyw). The films open through their original hosts.
+
+| Placement | Project source | Film host |
+| --- | --- | --- |
+| Home | [Inside FF7 Rebirth](https://www.jimmysudekum.com/squareenix) | YouTube, episode one |
+| Home | [YoungLA](https://www.jimmysudekum.com/yla) | Squarespace |
+| More Work | [DoorDash × ESPN](https://www.jimmysudekum.com/doordash) | Squarespace, first spot |
+| More Work | [Amazon — Why I’m Here](https://www.jimmysudekum.com/amazon) | Squarespace |
+| More Work | [ESPN × TJ Maxx](https://www.jimmysudekum.com/espn) | Squarespace |
+| More Work | [Airtable — Baker Hughes](https://www.jimmysudekum.com/airtable) | Squarespace |
+
+Confirm the selected grid, email, credits and permission to publish the media with the client. Covers, fonts and home previews ship with this project. **Keep the original Squarespace account active until all five linked films have been moved.** If retiring Squarespace, upload the original film files through the editor or use replacement embed links. Review each new link in Preview. No code change is needed.
+
+## Hosting notes for the developer
+
+Use a single Node.js 22+ process behind HTTPS with a persistent writable disk. Set these environment variables through your host.
+
+| Setting | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `ADMIN_PASSWORD` | A unique, long password stored in the host’s secret settings |
+| `DATA_DIR` | An absolute persistent path, for example `/var/lib/jimmy-portfolio` |
+| `HOST` | `127.0.0.1` behind a local reverse proxy or `0.0.0.0` on a private container network |
+| `PORT` | The internal port, default `4173` |
+
+Run `node server.mjs`. Forward the original Host and X-Forwarded-Proto headers. Allow byte ranges and set the proxy upload limit and timeout to suit the film sizes. Keep the Node port private. Never expose the password-free development server through a tunnel. Production editing stays locked without a password. Sign-in sessions last 12 hours or until the server restarts.
+
+Back up the whole data directory, including `content.json` and `uploads/`. By default local data lives in `data/`. A new installation starts from `portfolio.json`. After the first publication the data directory takes precedence. To migrate a local publication, stop writes and copy that directory to the new persistent disk along with your backup. Keep the bundled `public/media` folder on every release.
+
+Before launch, check a real iPhone and Android handset on the final HTTPS domain. Test the phone crop, one swipe per card, reverse swipe, landscape rotation, full-film audio, Back, Escape, returning from the grid, and a CMS preview. Third-party playback can depend on the host, browser and allowed embed domains.
+
+## Repeat the checks
+
+Run `npm test` for validation, session, persistence, recovery and upload tests. For the browser tests, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser`. These tests use temporary content and local media. The YouTube iframe is stubbed in this repeatable suite. Browser checks cover ten viewport sizes, wheel and keyboard movement, touch, dialog history, the grid, uploads, reordering, hiding, draft preview, publishing, playback and recovery.
+
+The wordmark uses outlined Bricolage Grotesque glyphs with the reference spacing. Font and hls.js licenses are in `public/fonts` and `public/vendor`.

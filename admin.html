@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Portfolio editor | Jimmy Sudekum</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141312">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/admin.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/" target="_blank" rel="noopener">Jimmy Sudekum<span>.</span></a>
+      <nav hidden><span id="status" role="status"></span><button id="preview">Preview</button><button class="primary" id="publish" disabled>Publish</button></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <form id="login" hidden>
+      <h1>Portfolio editor</h1>
+      <label>Password<input type="password" autocomplete="current-password" required></label>
+      <button class="primary">Sign in</button>
+    </form>
+    <div id="error" role="alert" hidden></div>
+    <div id="studio" hidden>
+      <div class="heading"><h1>Projects</h1><button class="dark" id="add">+ Add project</button></div>
+      <p class="note">Use the arrows to reorder. Choose where each film appears, then publish your changes.</p>
+      <div id="groups"></div>
+      <section class="details">
+        <h2>Bio &amp; contact</h2>
+        <label>Headline<textarea id="headline" maxlength="250" rows="2" required></textarea></label>
+        <label>Bio<textarea id="bioText" maxlength="2500" rows="5"></textarea></label>
+        <label>Email<input id="email" type="email" maxlength="254" autocomplete="email"></label>
+      </section>
+      <footer><button id="discard" disabled>Discard changes</button><button id="restore" hidden>Restore previous version</button><button id="logout" hidden>Sign out</button></footer>
+    </div>
+  </main>
+  <dialog id="edit" aria-labelledby="editTitle">
+    <form id="project">
+      <header><h2 id="editTitle">Edit project</h2><button id="cancel" type="button">Cancel</button></header>
+      <label>Project<input name="title" maxlength="120" required autofocus></label>
+      <div class="pair">
+        <label>First credit label<input name="agencyLabel" maxlength="40" placeholder="Agency"></label>
+        <label>Name<input name="agency" maxlength="120" placeholder="Optional"></label>
+      </div>
+      <div class="pair">
+        <label>Second credit label<input name="directorLabel" maxlength="40" placeholder="Director"></label>
+        <label>Name<input name="director" maxlength="120" placeholder="Optional"></label>
+      </div>
+      <label>Description (optional)<textarea name="description" maxlength="600" rows="3" placeholder="Shown under the film"></textarea></label>
+      <label>Show in<select name="place"><option value="home">Home</option><option value="grid">More Work</option><option value="hidden">Hidden</option></select></label>
+      <div id="media"></div>
+      <div class="framing" hidden>
+        <img alt="Phone preview">
+        <label>Phone framing<input type="range" min="0" max="100" name="focus"><span class="note">Slide to position the cover and preview on narrow screens.</span></label>
+      </div>
+      <div class="actions">
+        <div id="feedback" role="status"></div>
+        <button type="button" id="remove">Remove project</button>
+        <button class="dark" id="save">Save to draft</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="review" aria-label="Preview">
+    <header><strong>Draft preview</strong><button id="endPreview" class="dark">Back to editor</button></header>
+    <iframe title="Draft portfolio"></iframe>
+  </dialog>
+</body>
+</html>

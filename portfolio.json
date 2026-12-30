@@ -1,0 +1,73 @@
+{
+  "headline": "My favorite thing about my work\nis collaborating with others.",
+  "bio": "From producing to composing to sound mixing, I’ve done virtually every crew role. Some people are specialists, but my background has given me the ability to speak the language of the person I’m working with. In an age where the “human” is less and less central to our daily life, this empathy and understanding is what I’m most proud of.",
+  "email": "jimmysudekum@gmail.com",
+  "projects": [
+    {
+      "id": "inside-ff7-rebirth",
+      "place": "home",
+      "title": "Inside FF7 Rebirth",
+      "agency": "Square Enix",
+      "director": "",
+      "film": "https://www.youtube.com/watch?v=_aHRNjccJE8",
+      "poster": "/media/inside-ff7.jpg",
+      "loop": "/media/inside-ff7.mp4",
+      "focus": 90
+    },
+    {
+      "id": "youngla",
+      "place": "home",
+      "title": "YoungLA",
+      "agency": "WolfPak Films",
+      "director": "Jimmy Derner",
+      "film": "https://video.squarespace-cdn.com/content/v1/659f6c2a8f42dc015538fdb2/87a3ef85-743d-40e1-aaa3-b4de647e5911/playlist.m3u8",
+      "poster": "/media/youngla.jpg",
+      "loop": "/media/youngla.mp4",
+      "focus": 45
+    },
+    {
+      "id": "doordash",
+      "place": "grid",
+      "title": "DoorDash × ESPN",
+      "agency": "",
+      "director": "Danielle LeFever",
+      "film": "https://video.squarespace-cdn.com/content/v1/659f6c2a8f42dc015538fdb2/2e216f0f-11e8-4d44-b793-28299d626883/playlist.m3u8",
+      "poster": "/media/doordash.jpg",
+      "loop": "",
+      "focus": 63
+    },
+    {
+      "id": "amazon",
+      "place": "grid",
+      "title": "Amazon — Why I’m Here",
+      "agency": "",
+      "director": "Lacey Uhlemeyer",
+      "film": "https://video.squarespace-cdn.com/content/v1/659f6c2a8f42dc015538fdb2/1b380073-764a-4e1e-81d6-4ec9ef7f3f43/playlist.m3u8",
+      "poster": "/media/amazon.jpg",
+      "loop": "",
+      "focus": 51
+    },
+    {
+      "id": "espn",
+      "place": "grid",
+      "title": "ESPN × TJ Maxx",
+      "agency": "West Productions",
+      "director": "",
+      "film": "https://video.squarespace-cdn.com/content/v1/659f6c2a8f42dc015538fdb2/f13cba05-394c-4eca-bb7b-4320bcb4eadd/playlist.m3u8",
+      "poster": "/media/espn.jpg",
+      "loop": "",
+      "focus": 50
+    },
+    {
+      "id": "airtable",
+      "place": "grid",
+      "title": "Airtable — Baker Hughes",
+      "agency": "Conscious Minds",
+      "director": "",
+      "film": "https://video.squarespace-cdn.com/content/v1/659f6c2a8f42dc015538fdb2/a4310cff-367c-46c5-b110-6ddb3987a0bc/playlist.m3u8",
+      "poster": "/media/airtable.jpg",
+      "loop": "",
+      "focus": 50
+    }
+  ]
+}

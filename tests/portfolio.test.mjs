@@ -1,0 +1,88 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {createPortfolio} from '../server.mjs';
+import {source,validate} from '../public/media.mjs';
+
+const example=JSON.parse(readFileSync(new URL('../portfolio.json',import.meta.url)));
+async function setup(t,config={}) {
+  const dataDir=mkdtempSync(join(tmpdir(),'portfolio-'));
+  let app;
+  const run=async()=>{
+    app=createPortfolio({dataDir,...config});
+    app.listen(0,'127.0.0.1');
+    await once(app,'listening');
+    return 'http://127.0.0.1:'+app.address().port;
+  };
+  const url=await run();
+  t.after(()=>{app.close();rmSync(dataDir,{recursive:true});});
+  function request(path,method='GET',body,headers={}) {
+    return fetch(url+path,{method,headers:{origin:url,'x-portfolio':'editor','content-type':'application/json',...headers},
+      body:Buffer.isBuffer(body)?body:JSON.stringify(body)});
+  }
+  return {url,request, restart:async()=>{app.close();return run();}};
+}
+
+test('normalizes embed providers and rejects malformed fields',()=>{
+  assert.equal(validate(example),'');
+  for (const address of ['https://youtu.be/_aHRNjccJE8','https://www.youtube.com/watch?v=_aHRNjccJE8','https://youtube.com/embed/_aHRNjccJE8'])
+    assert.match(source(address).url,/youtube-nocookie.com\/embed\/_aHRNjccJE8/);
+  assert.match(source('https://vimeo.com/123456789/abcxyz').url,/h=abcxyz/);
+  assert.match(source('https://player.vimeo.com/video/123456789?h=xyz').url,/h=xyz/);
+  for (const value of ['javascript:alert(1)','data:video/mp4,a','https://youtu.be/x','/uploads/../../server.mjs','https://bad.example.com/','https://vimeo.com/channels']) assert.equal(source(value),null);
+  assert.ok(validate({...example,projects:[example.projects[0],example.projects[0]]}));
+  assert.ok(validate({...example,email:'not an email'}));
+});
+test('locked unless explicitly run locally or signed in',async t=>{
+  const {request}=await setup(t);
+  assert.equal((await request('/api/manage')).status,403);
+  assert.equal((await request('/')).status,200);
+  assert.equal((await request('/portfolio.json')).status,404);
+});
+test('authenticated session, same-origin writes and logout',async t=>{
+  const {request}=await setup(t,{password:'test-only'});
+  assert.equal((await request('/api/manage')).status,401);
+  assert.equal((await request('/api/login','POST',{password:'invalid'})).status,401);
+  const ok=await request('/api/login','POST',{password:'test-only'});
+  assert.equal(ok.status,200);
+  const cookie=ok.headers.get('set-cookie').split(';')[0];
+  assert.equal((await request('/api/manage','GET',undefined,{cookie})).status,200);
+  assert.equal((await request('/api/manage','PUT',{},{cookie,origin:'https://elsewhere.example'})).status,403);
+  assert.equal((await request('/api/logout','POST',{}, {cookie})).status,200);
+  assert.equal((await request('/api/manage','GET',undefined,{cookie})).status,401);
+});
+test('publish, conflict check, private draft filtering, restart and recovery',async t=>{
+  const {request,restart}=await setup(t,{local:true});
+  const initial=await (await request('/api/manage')).json();
+  const content=structuredClone(initial.content);
+  content.projects[0].title='Invisible entry';
+  content.projects[0].place='hidden';
+  content.bio='</script><script>alert("hi")</script>';
+  assert.equal((await request('/api/manage','PUT',{version:0,content})).status,200);
+  assert.equal((await request('/api/manage','PUT',initial)).status,409);
+  const html=await (await request('/')).text();
+  assert.ok(!html.includes('Invisible entry') && !html.includes('<script>alert('));
+  assert.equal((await request('/api/manage','PUT',{version:1,content:{}})).status,400);
+  const url=await restart();
+  const result=await (await fetch(url+'/api/manage')).json();
+  assert.deepEqual(result.content,content);
+  const restored=await (await fetch(url+'/api/manage',{method:'PUT',headers:{origin:url,'x-portfolio':'editor','content-type':'application/json'},
+    body:JSON.stringify({restore:true,version:1})})).json();
+  assert.deepEqual(restored.content,initial.content);
+});
+test('uploads and video byte ranges',async t=>{
+  const {request}=await setup(t,{local:true});
+  const poster=readFileSync(new URL('../public/media/youngla.jpg',import.meta.url));
+  const clip=readFileSync(new URL('../public/media/inside-ff7.mp4',import.meta.url));
+  const {url}=await (await request('/api/upload','POST',poster)).json();
+  assert.deepEqual(Buffer.from(await (await request(url)).arrayBuffer()),poster);
+  const film=await (await request('/api/upload','POST',clip)).json();
+  const bytes=await request(film.url,'GET',undefined,{range:'bytes=50-199'});
+  assert.equal(bytes.status,206);
+  assert.deepEqual(Buffer.from(await bytes.arrayBuffer()),clip.subarray(50,200));
+  assert.equal((await request(film.url,'GET',undefined,{range:'bytes=999999999-'})).status,416);
+  assert.equal((await request('/api/upload','POST',Buffer.from('<script>test</script>'))).status,415);
+});
