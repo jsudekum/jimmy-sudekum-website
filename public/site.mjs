@@ -122,10 +122,8 @@ function move(to,animate=true,keyboard=false) {
     panel.inert=i!==target;
   }
   const panel=panels[target];
-  if (keyboard) {
-    const focus=panel.matches('button')?panel:panel.querySelector('button,a:not([hidden])');
-    focus?.focus({preventScroll:true});
-  }
+  // Arrow keys move without selecting anything. Enter still opens the current film, and Tab still highlights.
+  if (keyboard) document.activeElement?.blur();
   if (animate) {
     const slide=panel.dataset.id || panel.id;
     history.replaceState({slide},'',slide==='title'?'/':'/#'+slide);
