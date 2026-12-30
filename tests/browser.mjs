@@ -7,6 +7,45 @@ import {chromium,firefox,webkit} from 'playwright';
 import {createPortfolio} from '../server.mjs';
 
 const clients={chromium,firefox,webkit};
+
+async function checkLinks(page,url) {
+  const {content,version}=await (await page.request.get(url+'/api/manage')).json();
+  const project=(n,title,place='home')=>({
+    ...content.projects[0],loop:'',title,place,id:'12345678-1234-4321-8234-'+String(n).padStart(12,'0')
+  });
+  const home=project(1,'Café & Co.'), grid=project(2,'Café & Co.','grid');
+  // Deliberately put the higher ID first. Reordering must not swap duplicate links.
+  content.projects.push(grid,home,project(3,'YoungLA'),project(4,'Bio'),project(5,'東京'),project(6,'!!!'));
+  const save=await page.request.put(url+'/api/manage',{
+    headers:{origin:url,'X-Portfolio':'editor'},data:{version,content}
+  });
+  assert.equal(save.status(),200);
+  await page.goto(url+'/#'+home.id);
+  await page.waitForURL(url+'/#cafe-co');
+  const selected=page.locator('.feature:not([inert])');
+  assert.equal(await selected.getAttribute('data-id'),home.id);
+  await page.reload();
+  assert.equal(await selected.getAttribute('data-id'),home.id);
+  await page.goto(url+'/#film/'+home.id);
+  await page.waitForURL(url+'/#film/cafe-co');
+  await page.locator('dialog[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForURL(url+'/#cafe-co');
+  await page.locator('dialog[open]').waitFor({state:'detached'});
+  for (const slug of ['youngla-2','bio-2','東京','project','bio']) {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(s=>decodeURIComponent(location.hash)==='#'+s,slug);
+  }
+  await page.goto(url+'/more-work#film/'+grid.id);
+  await page.waitForURL(url+'/more-work#film/cafe-co-2');
+  await page.locator('dialog[open]').waitFor();
+  await page.goBack();
+  await page.waitForURL(url+'/more-work');
+  await page.locator('dialog[open]').waitFor({state:'detached'});
+  await page.locator('[data-id="'+grid.id+'"]').click();
+  await page.waitForURL(url+'/more-work#film/cafe-co-2');
+}
+
 async function check(name) {
   const dir=mkdtempSync(join(tmpdir(),'portfolio-browser-'));
   const server=createPortfolio({dataDir:dir,local:true});
@@ -33,7 +72,23 @@ async function check(name) {
     await p.waitForFunction(()=>document.querySelector('.feature video').currentTime>0);
     await p.keyboard.press('ArrowUp');
     await waitSlide('#title');
-    console.log(name,'motion, wheel momentum, preview playback and return to title passed');
+    // A reverse tick before the first animation finishes must not disappear.
+    await p.mouse.wheel(0,100);
+    await p.waitForSelector('.moving');
+    await p.mouse.wheel(0,-100);
+    await waitSlide('#title');
+    // Repeated ticks never give the old debounce its required 160ms gap.
+    await p.keyboard.press('ArrowDown');
+    await waitSlide('[data-id="inside-ff7-rebirth"]');
+    await p.keyboard.press('ArrowDown');
+    await waitSlide('[data-id="youngla"]');
+    for (let tick=0;tick<16;tick++) {
+      await p.mouse.wheel(0,-100);
+      await p.waitForTimeout(75);
+    }
+    await waitSlide('#title');
+    assert.equal(new URL(p.url()).hash,'');
+    console.log(name,'wheel momentum, mid-slide reversal, sustained upward ticks, preview playback and return to title passed');
     await p.emulateMedia({reducedMotion:'reduce'});
     for (const [width,height] of [[320,568],[375,667],[390,844],[430,932],[768,1024],[844,390],[864,884],[1444,812],[1920,1080],[2560,900]]) {
       await p.setViewportSize({width,height});
@@ -130,8 +185,8 @@ async function check(name) {
     await p.fill('[name=director]','Sample credit');
     await p.setInputFiles('[data-upload=poster]','public/media/youngla.jpg');
     await p.waitForFunction(()=>document.querySelector('#poster').value.startsWith('/uploads/'));
-    await p.setInputFiles('[data-upload=film]','public/media/inside-ff7.mp4');
-    await p.waitForFunction(()=>document.querySelector('#film').value.startsWith('/uploads/'));
+    // The current editor uploads covers and takes a link for the film.
+    await p.fill('#film','/media/inside-ff7.mp4');
     await p.locator('#save').click();
     await p.getByRole('button',{name:'Move Sample reel up'}).click();
     await p.getByRole('button',{name:'Move Sample reel up'}).click();
@@ -155,12 +210,15 @@ async function check(name) {
     assert.equal(await live.locator('#archive [data-id="youngla"]').count(),1);
     assert.equal(await live.locator('.email').getAttribute('href'),'mailto:test@example.org');
     await live.click('.cover-button');
+    assert.equal(new URL(live.url()).hash,'#sample-reel');
     await live.click('.feature:not([inert])');
+    assert.equal(new URL(live.url()).hash,'#film/sample-reel');
     await live.click('.play');
     await live.waitForFunction(()=>document.querySelector('.screen video')?.currentTime>.05);
     await live.keyboard.press('Escape');
     await live.locator('dialog[open]').waitFor({state:'detached'});
     assert.equal(await live.locator('.screen video').count(),0);
+    assert.equal(new URL(live.url()).hash,'#sample-reel');
     await live.close();
     await p.click('#restore');
     await p.getByText('Version restored',{exact:true}).waitFor();
@@ -170,8 +228,12 @@ async function check(name) {
     assert.equal(await p.locator('.name').count(),5);
     await p.click('#discard');
     assert.equal(await p.locator('.name').count(),6);
+    const links=await browser.newPage({reducedMotion:'reduce'});
+    observe(links);
+    await checkLinks(links,url);
+    await links.close();
     assert.deepEqual(errors,[]);
-    console.log(name,'uploads, order, placements, preview isolation, publish, local film playback, restore and removal passed');
+    console.log(name,'editor, upload, order, preview, publish, playback, restore, removal, named links, old bookmarks and duplicate titles passed');
   } finally {
     await browser.close();
     server.close();

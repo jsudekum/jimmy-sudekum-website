@@ -6,8 +6,25 @@ const deck=$('#deck'), grid=$('#archive'), bio=$('#bio'), bioScroll=$('.about-sc
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const tall=matchMedia('(max-aspect-ratio: 3/4)');
 const preview=window.parent!==window && new URLSearchParams(location.search).has('preview');
-let panels=[], buttons=new Map(), projects=[], current=0, moving=false, timer;
-let wheelSum=0, lastWheel=-Infinity, wheelUsed=false, gesture;
+let panels=[], buttons=new Map(), projects=[], current=0, moving=0, timer;
+let wheel, queuedWheel=0, gesture;
+// The editor's IDs stay stable for drafts, published content and old bookmarks.
+// Only the public URL changes. Reserve existing short links before allocating new ones.
+function nameLinks(projects) {
+  const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+  const reserved=new Set(['title','bio','film']);
+  const used=new Set([...reserved,...projects.map(p=>p.id)]);
+  // Resolve duplicate names in a fixed order even when the editor rearranges cards.
+  for (const p of [...projects].sort((a,b)=>a.id.localeCompare(b.id,'en'))) {
+    p.slug=p.id;
+    if (!uuid.test(p.id) && !reserved.has(p.id)) continue;
+    const base=p.title.normalize('NFKD').replace(/\p{M}+/gu,'').toLowerCase()
+      .replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'project';
+    p.slug=base;
+    for (let n=2;used.has(p.slug);n++) p.slug=base+'-'+n;
+    used.add(p.slug);
+  }
+}
 const tag=(name,cls,text)=>{
   const el=document.createElement(name);
   if (cls) el.className=cls;
@@ -18,11 +35,12 @@ function card(p) {
   const home=p.place==='home';
   const button=tag('button',home?'panel feature below':'tile');
   button.dataset.id=p.id;
+  button.dataset.slug=p.slug;
   button.setAttribute('aria-label','Watch '+p.title);
   button.setAttribute('aria-haspopup','dialog');
   button.addEventListener('click',()=>{
     if (moving || isOpen()) return;
-    history.pushState({...history.state,film:p.id,scroll:scrollY},'',location.pathname+'#film/'+p.id);
+    history.pushState({...history.state,film:p.id,scroll:scrollY},'',location.pathname+'#film/'+p.slug);
     sync();
   });
   const img=tag('img','card-media');
@@ -100,8 +118,14 @@ function media() {
 }
 function finish() {
   clearTimeout(timer);
-  moving=false;
+  moving=0;
+  queuedWheel=0;
   for (const panel of panels) panel.classList.remove('moving');
+}
+function settled() {
+  const step=queuedWheel;
+  finish();
+  if (step) go(step);
 }
 function move(to,animate=true,keyboard=false) {
   const target=Math.max(0,Math.min(to,panels.length-1));
@@ -111,10 +135,10 @@ function move(to,animate=true,keyboard=false) {
   current=target;
   const transition=animate && !reduced.matches;
   if (transition) {
-    moving=true;
+    moving=Math.sign(target-old);
     // Only the top sheet travels. The one under it stays still.
     panels[Math.max(old,target)].classList.add('moving');
-    timer=setTimeout(finish,870);
+    timer=setTimeout(settled,870);
   }
   if (target===panels.length-1 && old!==target) bioScroll.scrollTop=0;
   for (const [i,panel] of panels.entries()) {
@@ -126,7 +150,7 @@ function move(to,animate=true,keyboard=false) {
   if (keyboard) document.activeElement?.blur();
   if (animate) {
     const slide=panel.dataset.id || panel.id;
-    history.replaceState({slide},'',slide==='title'?'/':'/#'+slide);
+    history.replaceState({slide},'',slide==='title'?'/':'/#'+(panel.dataset.slug || slide));
     $('#announcement').textContent=panel.querySelector('.project-name')?.textContent || (target?'About Jimmy Sudekum':'Jimmy Sudekum, Editor');
   }
   $('meta[name="theme-color"]').content=target?'#0b0b0b':'#f3ede2';
@@ -155,6 +179,7 @@ function sync() {
 }
 function init(data) {
   projects=data.projects.filter(p=>p.place!=='hidden');
+  nameLinks(projects);
   $('.grid').replaceChildren();
   for (const p of projects) card(p);
   panels=Array.from(deck.querySelectorAll('.panel'));
@@ -166,14 +191,29 @@ function init(data) {
   $('.more').hidden=!projects.some(p=>p.place==='grid');
   if ($('.more').hidden) $('.grid').append(tag('p','','No projects here yet.'));
   history.scrollRestoration='manual';
-  const hash=location.hash.slice(1);
-  const film=hash.startsWith('film/') && projects.find(p=>p.id===hash.slice(5));
-  if (film && !history.state?.film) {
-    const page=film.place==='grid'?'/more-work':'/';
-    const slide=film.place==='grid'?'bio':film.id;
-    history.replaceState({slide},'',page==='/'?'/#'+slide:page);
-    history.pushState({slide,film:film.id},'',page+'#film/'+film.id);
-  } else if (!history.state?.slide) history.replaceState({slide:hash||'title'},'');
+  readLink();
+}
+function readLink() {
+  let hash=location.hash.slice(1);
+  try { hash=decodeURIComponent(hash); } catch { /* Ignore malformed escapes. */ }
+  const film=hash.startsWith('film/');
+  const key=film?hash.slice(5):hash;
+  const project=projects.find(p=>p.slug===key || p.id===key);
+  if (project && key!=='bio' && key!=='title') {
+    const grid=project.place==='grid';
+    const slide=grid?'bio':project.id;
+    const back=grid?'/more-work':'/#'+project.slug;
+    if (!film && !grid) history.replaceState({slide},'',back);
+    else {
+      const url=(grid?'/more-work':'/')+'#film/'+project.slug;
+      // A pasted film link needs one history entry underneath for Back and Escape.
+      if (history.state?.film===project.id) history.replaceState({...history.state,slide},'',url);
+      else {
+        history.replaceState({slide},'',back);
+        history.pushState({slide,film:project.id},'',url);
+      }
+    }
+  } else if (!history.state?.slide) history.replaceState({slide:hash==='bio'?'bio':'title'},'');
   sync();
 }
 
@@ -218,20 +258,32 @@ window.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('wheel',e=>{
-  if (isOpen() || deck.hidden || e.ctrlKey || !e.deltaY || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+  if (isOpen() || deck.hidden || e.ctrlKey || e.defaultPrevented) return;
+  const mode=e.deltaMode;
+  if (!e.deltaY || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
   const now=performance.now();
-  const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
-  if (now-lastWheel>160 || Math.sign(dy)!==Math.sign(wheelSum)) {
-    wheelSum=0;
-    wheelUsed=false;
+  const dir=Math.sign(e.deltaY);
+  const size=Math.abs(e.deltaY)*(mode===1?16:mode===2?innerHeight:1);
+  // Inertia fades, but a wheel can keep sending full ticks without a quiet gap.
+  // Bound the lock to the last step, never to the last incoming wheel event.
+  const held=wheel && wheel.used && !moving && now-wheel.usedAt>=500 &&
+    (size>=wheel.peak*.75 || (size>=8 && size>wheel.last*1.6) || now-wheel.usedAt>=1400);
+  if (!wheel || wheel.dir!==dir || now-wheel.time>160 || held) {
+    wheel={dir,sum:0,peak:0,used:false};
   }
-  lastWheel=now;
-  wheelSum+=dy;
-  if (canScrollBio(dy)) { wheelUsed=true; return; }
-  e.preventDefault();
-  if (moving || wheelUsed || Math.abs(wheelSum)<25) return;
-  wheelUsed=true;
-  go(Math.sign(dy));
+  wheel.time=now;
+  wheel.last=size;
+  wheel.peak=Math.max(wheel.peak,size);
+  wheel.sum+=size;
+  const native=canScrollBio(dir);
+  if (!native) e.preventDefault();
+  if (wheel.used || (!native && wheel.sum<16)) return;
+  wheel.used=true;
+  wheel.usedAt=now;
+  if (native) return;
+  // Keep a reversal during the slide. Its own trailing ticks mustn't skip a card.
+  if (moving) queuedWheel=dir===moving?0:dir;
+  else go(dir);
 },{passive:false});
 deck.addEventListener('touchstart',e=>{
   gesture=null;
@@ -256,9 +308,9 @@ deck.addEventListener('touchend',e=>{
   }
 },{passive:false});
 deck.addEventListener('transitionend',e=>{
-  if (e.target.classList.contains('moving') && e.propertyName==='transform') finish();
+  if (e.target.classList.contains('moving') && e.propertyName==='transform') settled();
 });
-addEventListener('popstate',sync);
+addEventListener('popstate',readLink);
 addEventListener('pageshow',media);
 document.addEventListener('visibilitychange',media);
 reduced.addEventListener('change',media);

@@ -14,11 +14,21 @@ Scroll or swipe vertically to move one panel at a time. The title is also clicka
 
 Select a project and press Play. Escape, browser Back, a downward swipe, or a tap on the black margin returns to the same project. An embedded provider may take keyboard focus when you interact with its controls. Use the margin or Back in that case. A player in fullscreen may use the first Escape to leave fullscreen.
 
+## Wheel and project link update
+
+For an existing installation of this version, replace only `public/site.mjs` in the source project and redeploy. Keep the current data directory, uploads, hosting settings and persistent volume. No editor changes or republishing are required.
+
+Try scrolling up through several cards without pausing. Reverse direction during a slide to go back when it finishes. A fading trackpad gesture should still move just one card.
+
+Projects created in the editor use the current title in public links. For example, “Sample Reel” gives `/#sample-reel` for its card and `/#film/sample-reel` for its film. Grid films use `/more-work#film/sample-reel`. Previous ID links still open the same published project. Existing short links such as `/#youngla` stay unchanged.
+
+The site adds a number when names overlap or conflict with navigation links. Reordering cards keeps these links intact. After renaming a project or changing which duplicate titles are visible, copy the current address before sharing it.
+
 ## Change the portfolio
 
 1. Open **Editor**. Click a project title or choose **Add project**.
 2. Enter the title and any confirmed credits. Leave unknown fields blank.
-3. Paste a YouTube, Vimeo, MP4, WebM or HLS link. You can also upload an MP4 or WebM up to 512 MB. An H.264 MP4 with AAC audio is the preferred upload for compatibility.
+3. Paste a YouTube, Vimeo, MP4, WebM or HLS link. For a direct video link, an H.264 MP4 with AAC audio works well across browsers.
 4. Choose a landscape JPG, PNG or WebP cover. A 16 × 9 image works best. The optional preview plays silently on Home. Use the phone slider to adjust the crop.
 5. Choose **Save to draft**. Use the arrows to set order. The menu beside a project moves it between **Home**, **More Work** and **Hidden**. A hidden project stays available to edit. Its files can still be reached by anyone with the file link.
 6. Edit the bio and email at the bottom. Select **Preview** to review the draft, then **Publish** to update the site. Reload any already-open portfolio tab to see the update.
