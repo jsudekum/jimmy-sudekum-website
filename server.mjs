@@ -56,8 +56,6 @@ function versioned(pathname) {
 }
 function versionHTML(html) {
   return html.replace(/((?:href|src)=["'])(\/(?:[\w-]+\/)*[\w-]+\.(?:css|mjs|woff2|svg|png|jpe?g|webp|avif|mp4|webm|ico))(["'])/g,
-      (match,prefix,pathname,suffix)=>prefix+versioned(pathname)+suffix)
-    .replace(/(content="https:\/\/jimmysudekum\.com)(\/media\/[\w-]+\.(?:png|jpe?g|webp|avif))(")/g,
       (match,prefix,pathname,suffix)=>prefix+versioned(pathname)+suffix);
 }
 function versionContent(content) {
@@ -205,7 +203,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
     for (const p of content.projects) {
       for (const key of ['film','poster','loop']) {
         const url=p[key];
-        if (url.startsWith('/') && !existsSync(join(url.startsWith('/uploads/')?dataDir:join(root,'public'),url))) {
+        if (url.startsWith('/uploads/') && !existsSync(join(dataDir,url))) {
           fail(400,'Missing file on '+p.title+'. Please upload it again.');
         }
       }

@@ -37,7 +37,7 @@ A draft belongs to the current browser tab. Publish before closing the tab. **Di
 
 ## Content to confirm before launch
 
-The title, bio, card order and YoungLA credits follow the supplied mockup. The email comes from Jimmy’s [contact page](https://www.jimmysudekum.com/about). The Inside FF7 preview ships locally; the YoungLA preview and DoorDash cover load from the live media host. The films open through their original hosts.
+The title, bio, card order and YoungLA credits follow the supplied mockup. The email comes from Jimmy’s [contact page](https://www.jimmysudekum.com/about). Project covers and previews load from Cloudflare R2 or the film host. The films open through their original hosts.
 
 | Placement | Project source | Film host |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ The title, bio, card order and YoungLA credits follow the supplied mockup. The e
 | More Work | [ESPN × TJ Maxx](https://www.jimmysudekum.com/espn) | Squarespace |
 | More Work | [Airtable — Baker Hughes](https://www.jimmysudekum.com/airtable) | Squarespace |
 
-Confirm the selected grid, email, credits and permission to publish the media with the client. Covers, fonts and home previews ship with this project. **Keep the original Squarespace account active until all five linked films have been moved.** If retiring Squarespace, upload the original film files through the editor or use replacement embed links. Review each new link in Preview. No code change is needed.
+Confirm the selected grid, email, credits and permission to publish the media with the client. The font ships with this project; covers and previews are hosted externally. **Keep the original Squarespace account active until all five linked films have been moved.** If retiring Squarespace, upload the original film files through the editor or use replacement embed links. Review each new link in Preview. No code change is needed.
 
 ## Traffic
 
@@ -70,7 +70,7 @@ Use a single Node.js 22+ process behind HTTPS with a persistent writable disk. S
 
 Run `node server.mjs`. Forward the original Host and X-Forwarded-Proto headers. Allow byte ranges and set the proxy upload limit and timeout to suit the film sizes. Keep the Node port private. Never expose the password-free development server through a tunnel. Production editing stays locked without a password. Sign-in sessions last 12 hours or until the server restarts.
 
-Back up the whole data directory, including `content.json` and `uploads/`. By default local data lives in `data/`. A new installation starts from `portfolio.json`. After the first publication the data directory takes precedence. To migrate a local publication, stop writes and copy that directory to the new persistent disk along with your backup. Keep the referenced files in `public/media` on every release.
+Back up the whole data directory, including `content.json` and `uploads/`. By default local data lives in `data/`. A new installation starts from `portfolio.json`. After the first publication the data directory takes precedence. To migrate a local publication, stop writes and copy that directory to the new persistent disk along with your backup.
 
 Before launch, check a real iPhone and Android handset on the final HTTPS domain. Test the phone crop, one swipe per card, reverse swipe, landscape rotation, full-film audio, Back, Escape, returning from the grid, and a CMS preview. Third-party playback can depend on the host, browser and allowed embed domains.
 
