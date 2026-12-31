@@ -18,7 +18,7 @@ export function source(raw) {
     const secret = url.searchParams.get('h') || parts[i+1];
     const video = new URL('https://player.vimeo.com/video/'+parts[i]+'?autoplay=1&playsinline=1&dnt=1');
     if (secret && /^[\w-]+$/.test(secret)) video.searchParams.set('h',secret);
-    return {type:'embed', url:video.href};
+    return {type:'embed', provider:'vimeo', url:video.href};
   }
   if (/\.m3u8$/i.test(url.pathname)) return {type:'hls', url:url.href};
   if (/\.(webm|mp4|m4v)$/i.test(url.pathname) || host === 'cdn.savedly.net') return {type:'direct',url:url.href};

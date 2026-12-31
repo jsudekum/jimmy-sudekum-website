@@ -100,13 +100,19 @@ export function showFilm(project,button) {
   origin=button;
   const media=source(project.film);
   if (media.type==='hls') import('./vendor/hls.light.min.mjs').catch(()=>{});
-  const playButton=document.createElement('button');
-  playButton.className='play';
-  playButton.setAttribute('aria-label','Play '+project.title);
-  playButton.innerHTML='<img alt=""><svg viewBox="0 0 50 56" aria-hidden="true"><path d="M6 7L44 28 6 49Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round" fill="white" fill-opacity=".9"/></svg>';
-  playButton.querySelector('img').src=project.poster;
-  playButton.addEventListener('click',()=>play(project,media),{once:true});
-  screen.append(playButton);
+  let playButton=null;
+  if (media.type==='embed' && media.provider==='vimeo') {
+    // The project click is the user's activation; create Vimeo's autoplay iframe now.
+    play(project,media);
+  } else {
+    playButton=document.createElement('button');
+    playButton.className='play';
+    playButton.setAttribute('aria-label','Play '+project.title);
+    playButton.innerHTML='<img alt=""><svg viewBox="0 0 50 56" aria-hidden="true"><path d="M6 7L44 28 6 49Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round" fill="white" fill-opacity=".9"/></svg>';
+    playButton.querySelector('img').src=project.poster;
+    playButton.addEventListener('click',()=>play(project,media),{once:true});
+    screen.append(playButton);
+  }
   viewer.querySelector('h2').textContent=project.title;
   credits.replaceChildren();
   for (const [key,text] of [['Project',project.title],[project.agencyLabel || 'Agency',project.agency],[project.directorLabel || 'Director',project.director]]) {
@@ -121,7 +127,7 @@ export function showFilm(project,button) {
   about.textContent=project.description || '';
   about.hidden=!project.description;
   if (!viewer.open) viewer.showModal();
-  (byKeyboard?playButton:viewer).focus({preventScroll:true});
+  (byKeyboard && playButton ? playButton : viewer).focus({preventScroll:true});
   viewer.scrollTop=0;
 }
 
