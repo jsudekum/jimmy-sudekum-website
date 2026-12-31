@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from './public/media.mjs';
+import { createTraffic } from './traffic.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const load = file => readFileSync(join(root,file),'utf8');
@@ -100,7 +101,7 @@ async function upload(req,folder) {
 }
 
 export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(root,'data')),
-    password=process.env.ADMIN_PASSWORD || '',local=false}={}) {
+    password=process.env.ADMIN_PASSWORD || '',local=false,lookup}={}) {
   const folder=join(dataDir,'uploads');
   mkdirSync(folder,{recursive:true});
   const path=join(dataDir,'content.json');
@@ -109,6 +110,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
   const issue=validate(state.content);
   if (issue) throw new Error(issue);
   const sessions=new Map(), attempts=new Map();
+  const traffic=createTraffic(dataDir,{lookup});
   function publish(content) {
     const error=validate(content);
     if (error) fail(400,error);
@@ -165,6 +167,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
           .replace('<div class="grid"></div>',()=>'<div class="grid">'+work+'</div>');
         if (page!=='/') html=html.replace('<title>Jimmy Sudekum | Video','<title>More Work | Jimmy Sudekum, Video')
           .replace('href="https://jimmysudekum.com/"','href="https://jimmysudekum.com/more-work"');
+        traffic.record(req,url,page==='/'?'/':'/more-work');
         return send(res,200,html,'text/html');
       }
       if (read && ['/admin','/admin/'].includes(page)) {
@@ -199,7 +202,9 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         for (const [key,end] of sessions) if (end<Date.now()) sessions.delete(key);
         const key=id();
         sessions.set(key,Date.now()+43200000);
-        res.setHeader('Set-Cookie','studio='+key+cookie+'; Max-Age=43200');
+        // The second cookie keeps your own visits out of the statistics.
+        res.setHeader('Set-Cookie',['studio='+key+cookie+'; Max-Age=43200',
+          'owner=1; Path=/; SameSite=Lax; HttpOnly; Max-Age=31536000'+(secure?'; Secure':'')]);
         return send(res,200,{ok:true});
       }
       if (!loggedIn) fail(401,'Sign in to edit.');
@@ -207,6 +212,10 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         sessions.delete(token);
         res.setHeader('Set-Cookie','studio='+cookie+'; Max-Age=0');
         return send(res,200,{ok:true});
+      }
+      if (page==='/api/traffic' && method==='GET') {
+        const days=Number(url.searchParams.get('days'));
+        return send(res,200,await traffic.report([1,7,30,90,365].includes(days)?days:30));
       }
       if (page==='/api/upload' && method==='POST') return send(res,201,{url:await upload(req,folder)});
       if (page==='/api/manage' && ['GET','PUT'].includes(method)) {

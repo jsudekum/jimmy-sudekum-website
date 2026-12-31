@@ -1,6 +1,7 @@
 import {validate, placements} from './media.mjs';
 
 import {designPage} from '/design.mjs';
+import {trafficPage} from './traffic-view.mjs';
 const $=s=>document.querySelector(s);
 const form=$('#project'), edit=$('#edit'), review=$('#review');
 const field=name=>form.elements.namedItem(name);
@@ -290,4 +291,5 @@ review.onclose=()=>{$('iframe').src='about:blank';};
 addEventListener('beforeunload',event=>{
   if (dirty || uploading) { event.preventDefault(); event.returnValue=true; }
 });
+trafficPage(api);
 load();

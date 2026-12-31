@@ -86,3 +86,22 @@ test('uploads and video byte ranges',async t=>{
   assert.equal((await request(film.url,'GET',undefined,{range:'bytes=999999999-'})).status,416);
   assert.equal((await request('/api/upload','POST',Buffer.from('<script>test</script>'))).status,415);
 });
+test('traffic counts people, skips bots and the owner, and stores no addresses',async t=>{
+  const lookup=()=>({city:'Los Angeles',region:'California',country:'US',org:'Example Studio'});
+  const {url,request}=await setup(t,{password:'test-only',lookup});
+  const visit=(path,headers={})=>fetch(url+path,{headers:{'user-agent':'Mozilla/5.0 (Macintosh) Safari/605','x-real-ip':'203.0.113.7',...headers}});
+  await visit('/?ref=netflix');
+  await visit('/more-work',{referer:'https://www.linkedin.com/feed'});
+  await visit('/',{'user-agent':'Googlebot/2.1'});
+  await visit('/?preview');
+  const login=await request('/api/login','POST',{password:'test-only'});
+  const cookies=login.headers.getSetCookie().map(c=>c.split(';')[0]);
+  await visit('/',{cookie:cookies[1]});
+  assert.equal((await request('/api/traffic')).status,401);
+  const report=await (await request('/api/traffic','GET',undefined,{cookie:cookies[0]})).json();
+  assert.equal(report.views,2);
+  assert.equal(report.visitors,1);
+  assert.deepEqual(report.places,[{name:'Los Angeles, California, United States',count:1}]);
+  assert.deepEqual(report.sources.map(s=>s.name).sort(),['linkedin.com','netflix']);
+  assert.ok(!JSON.stringify(report).includes('203.0.113.7'));
+});
