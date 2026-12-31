@@ -87,3 +87,5 @@ iframe { display:block; width:100%; height:calc(100% - 64px); border:0; }
 .off { display:none !important; }
 .design input[type=color] { width:80px; padding:2px; }
 .design input[type=checkbox] { width:24px; min-height:24px; }
+.tabs { display:flex; gap:8px; }
+.tabs [aria-pressed=true] { background:var(--ink); color:var(--paper); }
