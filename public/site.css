@@ -43,6 +43,20 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .moving, .moving .caption { transition:transform var(--slide); will-change:transform; }
 .feature { display:block; color:white; cursor:pointer; }
 .card-media { object-fit:cover; pointer-events:none; }
+.feature video.card-media { filter:contrast(1.05) saturate(1.05); }
+.feature::after {
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  opacity:.11; mix-blend-mode:soft-light;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:180px 180px; animation:film-grain .12s steps(1) infinite;
+}
+@keyframes film-grain {
+  0% { background-position:0 0; }
+  25% { background-position:37px -19px; }
+  50% { background-position:-23px 31px; }
+  75% { background-position:19px 43px; }
+}
+.feature .caption { z-index:2; }
 .shade { background:linear-gradient(180deg,rgba(0,0,0,.025) 0%,rgba(0,0,0,.06) 46%,rgba(0,0,0,.16) 68%,rgba(0,0,0,.58) 100%); }
 .caption {
   display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:.4vw;
