@@ -22,18 +22,22 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .panel[inert] { pointer-events:none; }
 .intro { display:grid; place-items:center; background:var(--paper); padding:var(--top) var(--right) var(--bottom) var(--left); }
 .intro h1 { position:absolute; inset:var(--top) var(--right) var(--bottom) var(--left); display:flex; align-items:center; }
-.mark { display:block; width:100%; height:auto; max-height:128vh; max-height:128dvh; overflow:visible; fill:var(--ink); }
-.role { fill:var(--accent); }
-.first,.last,.role path { transform-box:fill-box; transform-origin:center; }
-.first { animation:first 1.63s cubic-bezier(.21,.61,.27,1) both; }
-.last { animation:last 1.63s cubic-bezier(.21,.61,.27,1) both; }
-.role path { animation:letter .28s cubic-bezier(.16,.83,.29,1.16) both; animation-delay:.95s; }
-.role path:nth-child(2){animation-delay:1.02s}
-.role path:nth-child(3){animation-delay:1.09s}
-.role path:nth-child(4){animation-delay:1.16s}
-.role path:nth-child(5){animation-delay:1.23s}
-.role path:nth-child(6){animation-delay:1.30s}
-.role path:nth-child(7){animation-delay:1.37s}
+.intro .mark { position:absolute; inset:auto; left:calc(50% + (var(--left) - var(--right))/2); top:calc(50% + (var(--top) - var(--bottom))/2); translate:-50% -50%; display:block; width:min(calc(100% - var(--left) - var(--right)),227.556vh); width:min(calc(100% - var(--left) - var(--right)),227.556dvh); aspect-ratio:16/9; container-type:inline-size; --u:calc(100cqw/1920); }
+.first,.last,.role { position:absolute; display:block; }
+.first { left:calc(var(--u)*95); top:calc(var(--u)*316); width:calc(var(--u)*929); height:calc(var(--u)*209); animation:first 1.63s cubic-bezier(.21,.61,.27,1) both; }
+.last { left:calc(var(--u)*368); top:calc(var(--u)*552); width:calc(var(--u)*1453); height:calc(var(--u)*214); animation:last 1.63s cubic-bezier(.21,.61,.27,1) both; }
+.role { left:calc(var(--u)*1542); top:calc(var(--u)*790); width:calc(var(--u)*278); height:calc(var(--u)*69); color:var(--accent); }
+.first>span,.last>span,.role>span { position:absolute; display:block; white-space:nowrap; line-height:1; font-weight:715; font-stretch:100%; font-variation-settings:"opsz" 16,"wght" 715,"wdth" 100; }
+.first>span { left:calc(var(--u)*-4); top:calc(var(--u)*-52); font-size:calc(var(--u)*310); letter-spacing:calc(var(--u)*-13); }
+.last>span { left:calc(var(--u)*-12); top:calc(var(--u)*-47); font-size:calc(var(--u)*310); letter-spacing:calc(var(--u)*-13); }
+.role>span { left:calc(var(--u)*-6); top:calc(var(--u)*-7); font-size:calc(var(--u)*92); letter-spacing:calc(var(--u)*-1.5); }
+.role>span>span { display:inline-block; transform-origin:center; animation:letter .28s cubic-bezier(.16,.83,.29,1.16) both; animation-delay:.95s; }
+.role>span>span:nth-child(2){animation-delay:1.02s}
+.role>span>span:nth-child(3){animation-delay:1.09s}
+.role>span>span:nth-child(4){animation-delay:1.16s}
+.role>span>span:nth-child(5){animation-delay:1.23s}
+.role>span>span:nth-child(6){animation-delay:1.30s}
+.role>span>span:nth-child(7){animation-delay:1.37s}
 @keyframes first { from { transform:translateX(-104%) } }
 @keyframes last { from { transform:translateX(102%) } }
 @keyframes letter { from { transform:translateY(-105%) rotate(-14deg); opacity:0; } }
@@ -65,7 +69,7 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .email { display:inline-block; margin-top:1.5em; text-decoration-thickness:1px; }
 #archive { min-height:100vh; padding:calc(var(--top) + 3.6vw) max(4.9vw,var(--right)) calc(6vw + var(--bottom)) max(4.9vw,var(--left)); }
 #archive header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:clamp(32px,4vw,90px); }
-#archive h1 { font-size:calc(clamp(40px,7vw,160px) * var(--s-archive,1)); letter-spacing:-.06em; line-height:1; font-weight:700; }
+#archive h1 { font-size:calc(clamp(40px,7vw,160px) * var(--s-archive,1)); letter-spacing:-.06em; line-height:1; font-weight:715; }
 .back { color:#ac381f; }
 .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(30px,3.5vw,80px) 2vw; }
 .tile { display:block; width:100%; align-self:start; cursor:pointer; }

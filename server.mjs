@@ -10,7 +10,7 @@ import { createTraffic } from './traffic.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const load = file => readFileSync(join(root,file),'utf8');
-let template = load('index.html').replace('<!--wordmark-->',load('wordmark.svg'));
+let template = load('index.html');
 const types = {
   css:'text/css', mjs:'text/javascript', svg:'image/svg+xml', html:'text/html',
   jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', png:'image/png', avif:'image/avif',
