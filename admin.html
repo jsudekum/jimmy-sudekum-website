@@ -38,6 +38,19 @@
         <label>Bio<textarea id="bioText" maxlength="2500" rows="5"></textarea></label>
         <label>Email<input id="email" type="email" maxlength="254" autocomplete="email"></label>
       </section>
+      <section class="details">
+        <h2>Search &amp; social</h2>
+        <p class="note">These fields control Google results, social previews, profile data, project pages, and the sitemap.</p>
+        <label>Search title<input id="seoTitle" maxlength="160"></label>
+        <label>Search description<textarea id="seoDescription" maxlength="320" rows="3"></textarea></label>
+        <label>Social share image URL<input id="seoImage" maxlength="2048" inputmode="url"></label>
+        <label>Specialties<textarea id="seoSpecialties" maxlength="600" rows="2"></textarea></label>
+        <label>LinkedIn URL<input id="seoLinkedin" maxlength="2048" inputmode="url"></label>
+        <label>Instagram URL<input id="seoInstagram" maxlength="2048" inputmode="url"></label>
+        <label>Vimeo URL<input id="seoVimeo" maxlength="2048" inputmode="url"></label>
+        <label>YouTube URL<input id="seoYoutube" maxlength="2048" inputmode="url"></label>
+        <label>Resume URL<input id="seoResume" maxlength="2048" inputmode="url"></label>
+      </section>
       <footer><button id="discard" disabled>Discard changes</button><button id="restore" hidden>Restore previous version</button><button id="logout" hidden>Sign out</button></footer>
     </div>
   </main>
@@ -53,7 +66,22 @@
         <label>Second credit label<input name="directorLabel" maxlength="40" placeholder="Director"></label>
         <label>Name<input name="director" maxlength="120" placeholder="Optional"></label>
       </div>
-      <label>Description (optional)<textarea name="description" maxlength="600" rows="3" placeholder="Shown under the film"></textarea></label>
+      <label>Description<textarea name="description" maxlength="1200" rows="4" placeholder="Shown under the film and on its project page"></textarea></label>
+      <div class="pair">
+        <label>Client<input name="client" maxlength="120"></label>
+        <label>Your role<input name="role" maxlength="80" placeholder="Editor"></label>
+      </div>
+      <div class="pair">
+        <label>Project URL slug<input name="slug" maxlength="120" placeholder="nike-after-dark"></label>
+        <label>Year<input name="year" type="number" min="0" max="2100" step="1"></label>
+      </div>
+      <label>Search title<input name="seoTitle" maxlength="180"></label>
+      <label>Search description<textarea name="seoDescription" maxlength="360" rows="3"></textarea></label>
+      <label>Cover alt text<input name="alt" maxlength="240"></label>
+      <div class="pair">
+        <label>Video publish date<input name="uploadDate" type="date"></label>
+        <label>Duration in seconds<input name="duration" type="number" min="0" max="86400" step="1"></label>
+      </div>
       <label>Show in<select name="place"><option value="home">Home</option><option value="grid">More Work</option><option value="hidden">Hidden</option></select></label>
       <div id="media"></div>
       <div class="framing" hidden>
