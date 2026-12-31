@@ -101,8 +101,8 @@ test('versioned assets cache long-term and security headers are present',async t
 
 test('uploads and video byte ranges',async t=>{
   const {request}=await setup(t,{local:true});
-  const poster=readFileSync(new URL('../public/media/youngla.jpg',import.meta.url));
-  const clip=readFileSync(new URL('../public/media/inside-ff7.mp4',import.meta.url));
+  const poster=readFileSync(new URL('../public/apple-touch-icon.png',import.meta.url));
+  const clip=Buffer.concat([Buffer.from([0,0,0,24]),Buffer.from('ftypisom'),Buffer.alloc(256)]);
   const {url}=await (await request('/api/upload','POST',poster)).json();
   assert.deepEqual(Buffer.from(await (await request(url)).arrayBuffer()),poster);
   const film=await (await request('/api/upload','POST',clip)).json();
