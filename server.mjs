@@ -6,7 +6,8 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync, createR
 import { once } from 'node:events';
 import { join, resolve, dirname, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validate } from './public/media.mjs';
+import { validate, source } from './public/media.mjs';
+import { enrichContent } from './public/seo.mjs';
 import { createTraffic } from './traffic.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -72,7 +73,93 @@ template=versionHTML(template);
 
 const id = () => randomBytes(20).toString('hex');
 const escape = s => String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const oldPages = ['/about','/squareenix','/yla','/doordash','/amazon','/espn','/airtable'];
+const oldPages = {
+  '/about':'/#bio','/squareenix':'/work/inside-final-fantasy-vii-rebirth','/yla':'/work/youngla',
+  '/doordash':'/work/doordash-espn-stacking-wins','/amazon':'/work/amazon-why-im-here',
+  '/espn':'/work/espn-tj-maxx-aliyah-boston','/airtable':'/work/airtable-baker-hughes',
+  '/riot-games':'/more-work','/nike':'/more-work','/menzingers':'/more-work','/elodiegames':'/more-work'
+};
+const origin = 'https://jimmysudekum.com';
+const absolute = url => url?.startsWith('/') ? origin+url : url;
+const isoDuration = seconds => {
+  seconds=Math.round(Number(seconds)||0); if (!seconds) return undefined;
+  const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=seconds%60;
+  return 'PT'+(h?h+'H':'')+(m?m+'M':'')+(sec||(!h&&!m)?sec+'S':'');
+};
+function socialLinks(seo={}) {
+  return [seo.linkedin,seo.instagram,seo.vimeo,seo.youtube].filter(Boolean);
+}
+function personSchema(content) {
+  const seo=content.seo||{};
+  return {'@type':'Person','@id':origin+'/#jimmy-sudekum',name:'Jimmy Sudekum',jobTitle:'Video Editor',
+    url:origin+'/',description:seo.description,image:absolute(seo.image),
+    knowsAbout:String(seo.specialties||'').split(',').map(x=>x.trim()).filter(Boolean),
+    sameAs:socialLinks(seo)};
+}
+function homeSchema(content,page) {
+  const projects=content.projects.filter(p=>p.place!=='hidden');
+  return {'@context':'https://schema.org','@graph':[
+    {'@type':'WebSite','@id':origin+'/#website',url:origin+'/',name:'Jimmy Sudekum',publisher:{'@id':origin+'/#jimmy-sudekum'}},
+    {'@type':'ProfilePage','@id':origin+page+'#profile',url:origin+page,name:content.seo.title,mainEntity:{'@id':origin+'/#jimmy-sudekum'}},
+    personSchema(content),
+    {'@type':'ItemList',name:'Video editing work by Jimmy Sudekum',itemListElement:projects.map((p,i)=>({
+      '@type':'ListItem',position:i+1,url:origin+'/work/'+p.slug,name:p.title}))}
+  ]};
+}
+function applyMeta(html,{title,description,url,image,type='website',schema}) {
+  const set=(pattern,value)=>{ html=html.replace(pattern,()=>value); };
+  set(/<title>[^<]*<\/title>/,'<title>'+escape(title)+'</title>');
+  set(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+escape(description)+'">');
+  set(/<link rel="canonical" href="[^"]*">/,'<link rel="canonical" href="'+escape(url)+'">');
+  set(/<meta property="og:type" content="[^"]*">/,'<meta property="og:type" content="'+type+'">');
+  set(/<meta property="og:title" content="[^"]*">/,'<meta property="og:title" content="'+escape(title)+'">');
+  set(/<meta property="og:description" content="[^"]*">/,'<meta property="og:description" content="'+escape(description)+'">');
+  set(/<meta property="og:url" content="[^"]*">/,'<meta property="og:url" content="'+escape(url)+'">');
+  set(/<meta property="og:image" content="[^"]*">/,'<meta property="og:image" content="'+escape(absolute(image))+'">');
+  set(/<meta name="twitter:title" content="[^"]*">/,'<meta name="twitter:title" content="'+escape(title)+'">');
+  set(/<meta name="twitter:description" content="[^"]*">/,'<meta name="twitter:description" content="'+escape(description)+'">');
+  set(/<meta name="twitter:image" content="[^"]*">/,'<meta name="twitter:image" content="'+escape(absolute(image))+'">');
+  if (schema) set(/<script type="application\/ld\+json">[^<]*<\/script>/,
+    '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>');
+  return html;
+}
+function projectPage(content,project) {
+  const projects=content.projects.filter(p=>p.place!=='hidden');
+  const index=projects.indexOf(project), prev=projects[index-1], next=projects[index+1];
+  const url=origin+'/work/'+project.slug;
+  const media=source(project.film);
+  const embed=media?.type==='embed'
+    ? '<iframe src="'+escape(media.url.replace('autoplay=1','autoplay=0'))+'" title="'+escape(project.title)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="eager"></iframe>'
+    : '<video controls playsinline preload="metadata" poster="'+escape(project.poster)+'"><source src="'+escape(project.film)+'"></video>';
+  const credits=[['Client',project.client],['Role',project.role],[project.agencyLabel||'Agency',project.agency],
+    [project.directorLabel||'Director',project.director],['Year',project.year||'']]
+    .filter(([,value])=>value).map(([label,value])=>'<div><dt>'+escape(label)+'</dt> <dd>'+escape(value)+'</dd></div>').join('');
+  const schema={'@context':'https://schema.org','@graph':[personSchema(content),{
+    '@type':'VideoObject',name:project.title,description:project.description,
+    thumbnailUrl:[absolute(project.poster)],uploadDate:project.uploadDate||undefined,
+    duration:isoDuration(project.duration),url,
+    embedUrl:media?.type==='embed'?media.url.replace('autoplay=1','autoplay=0'):undefined,
+    contentUrl:media?.type!=='embed'?absolute(project.film):undefined,
+    creator:{'@id':origin+'/#jimmy-sudekum'},editor:{'@id':origin+'/#jimmy-sudekum'}
+  }]};
+  let html=template;
+  html=applyMeta(html,{title:project.seoTitle,description:project.seoDescription,url,
+    image:project.poster,type:'video.other',schema});
+  const body=`<main class="project-page">
+    <header><a href="/">Jimmy Sudekum<span>.</span> Editor.</a><a href="/more-work">More Work</a></header>
+    <article>
+      <h1>${escape(project.title)}</h1>
+      <div class="project-screen">${embed}</div>
+      <p class="project-description">${escape(project.description)}</p>
+      <dl>${credits}</dl>
+    </article>
+    <nav aria-label="More projects">
+      ${prev?`<a href="/work/${prev.slug}">← ${escape(prev.title)}</a>`:'<span></span>'}
+      ${next?`<a href="/work/${next.slug}">${escape(next.title)} →</a>`:''}
+    </nav>
+  </main>`;
+  return html.replace(/<body>[\s\S]*<\/body>/,()=>'<body>'+body+'</body>');
+}
 const localHosts = ['localhost','127.0.0.1','[::1]'];
 const fail = (status,message) => { throw Object.assign(new Error(message),{status}); };
 
@@ -193,11 +280,14 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
   const path=join(dataDir,'content.json');
   let state=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):
     {version:0,content:JSON.parse(load('portfolio.json')),previous:null};
+  state.content=enrichContent(state.content);
+  if (state.previous) state.previous=enrichContent(state.previous);
   const issue=validate(state.content);
   if (issue) throw new Error(issue);
   const sessions=new Map(), attempts=new Map();
   const traffic=createTraffic(dataDir,{lookup});
-  function publish(content) {
+  function publish(input) {
+    const content=enrichContent(input);
     const error=validate(content);
     if (error) fail(400,error);
     for (const p of content.projects) {
@@ -239,24 +329,48 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         res.writeHead(301,{Location:'https://'+host.slice(4)+req.url});
         return res.end();
       }
-      if (read && oldPages.includes(page)) {
-        res.writeHead(301,{Location:'/'});
+      if (read && oldPages[page]) {
+        res.writeHead(301,{Location:oldPages[page]});
         return res.end();
       }
+      if (read && page==='/robots.txt') {
+        return send(res,200,'User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml\n','text/plain',req);
+      }
+      if (read && ['/sitemap.xml','/sitemap.txt'].includes(page)) {
+        const urls=['/','/more-work',...state.content.projects.filter(p=>p.place!=='hidden').map(p=>'/work/'+p.slug)];
+        if (page.endsWith('.txt')) return send(res,200,urls.map(path=>origin+path).join('\n')+'\n','text/plain',req);
+        const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
+          urls.map(path=>'  <url><loc>'+escape(origin+path)+'</loc></url>').join('\n')+'\n</urlset>\n';
+        return send(res,200,xml,'application/xml',req);
+      }
+      const workMatch=read && /^\/work\/([a-z0-9-]+)\/?$/.exec(page);
+      if (workMatch) {
+        const content=enrichContent(state.content);
+        const project=content.projects.find(p=>p.slug===workMatch[1] && p.place!=='hidden');
+        if (!project) fail(404,'Project not found.');
+        traffic.record(req,url,'/work/'+project.slug);
+        return send(res,200,projectPage(content,project),'text/html',req);
+      }
       if (read && ['/', '/more-work','/more-work/'].includes(page)) {
-        const content=versionContent({...state.content,projects:state.content.projects.filter(p=>p.place!=='hidden')});
+        const enriched=enrichContent(state.content);
+        const content=versionContent({...enriched,projects:enriched.projects.filter(p=>p.place!=='hidden')});
         // Keep the address out of the page source so simple bots can't copy it. site.mjs decodes it.
         const {email,...rest}=content;
         const data=JSON.stringify({...rest,email:'',emailCode:Buffer.from(email).toString('base64')}).replaceAll('<','\\u003c');
         // Put the words in the HTML itself so search engines can read them without running scripts.
-        const work=content.projects.filter(p=>p.place==='grid')
-          .map(p=>'<p>'+escape([p.title,p.agency,p.director,p.description].filter(Boolean).join(', '))+'</p>').join('');
+        const work=content.projects
+          .map(p=>'<article><h2><a href="/work/'+p.slug+'">'+escape(p.title)+'</a></h2><p>'+escape(p.description)+'</p><p>'+escape([p.client,p.agency,p.director].filter(Boolean).join(', '))+'</p></article>').join('');
         let html=template.replace('</head>',()=>'<style id="design">'+designCSS(content.style)+'</style></head>')
           .replace('<!--content-->',()=>data)
-          .replace('<h2></h2><p></p>',()=>'<h2>'+escape(content.headline)+'</h2><p>'+escape(content.bio)+'</p>')
+          .replace('<h2></h2><p></p>',()=>'<h2>'+escape(content.headline)+'</h2><p>'+escape(content.bio).replace(/\n\s*\n/g,'<br><br>').replace(/\n/g,'<br>')+'</p>')
           .replace('<div class="grid"></div>',()=>'<div class="grid">'+work+'</div>');
-        if (page!=='/') html=html.replace('<title>Jimmy Sudekum | Video','<title>More Work | Jimmy Sudekum, Video')
-          .replace('href="https://jimmysudekum.com/"','href="https://jimmysudekum.com/more-work"');
+        const isMore=page!=='/';
+        html=applyMeta(html,{
+          title:isMore?'More Work | Jimmy Sudekum, Video Editor':content.seo.title,
+          description:isMore?'More commercial, branded, documentary, social, and game editing work by Jimmy Sudekum for Nike, Amazon, DoorDash, ESPN, Yahoo, Eucerin, and Airtable.':content.seo.description,
+          url:origin+(isMore?'/more-work':'/'),image:content.seo.image,
+          schema:homeSchema(content,isMore?'/more-work':'/')
+        });
         traffic.record(req,url,page==='/'?'/':'/more-work');
         return send(res,200,html,'text/html',req);
       }

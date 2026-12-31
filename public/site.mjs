@@ -17,6 +17,7 @@ function nameLinks(projects) {
   const used=new Set([...reserved,...projects.map(p=>p.id)]);
   // Resolve duplicate names in a fixed order even when the editor rearranges cards.
   for (const p of [...projects].sort((a,b)=>a.id.localeCompare(b.id,'en'))) {
+    if (p.slug && !used.has(p.slug)) { used.add(p.slug); continue; }
     p.slug=p.id;
     if (!uuid.test(p.id) && !reserved.has(p.id)) continue;
     const base=p.title.normalize('NFKD').replace(/\p{M}+/gu,'').toLowerCase()
@@ -46,7 +47,7 @@ function card(p) {
     sync();
   });
   const img=tag('img','card-media');
-  img.alt='';
+  img.alt=p.alt || '';
   img.decoding='async';
   img.dataset.src=p.poster;
   img.style.objectPosition=p.focus+'% 50%';
@@ -232,7 +233,7 @@ function sync() {
     img.src=img.dataset.src;
     delete img.dataset.src;
   }
-  document.title=(inGrid?'More Work | Jimmy Sudekum, Video Editor':'Jimmy Sudekum | Video Editor');
+  document.title=inGrid?'More Work | Jimmy Sudekum, Video Editor':(window.__seoTitle || 'Jimmy Sudekum | Video Editor');
   if (!state.film) hideFilm();
   if (!inGrid) {
     const index=panels.findIndex(el=>(el.dataset.id||el.id)===state.slide);
@@ -255,7 +256,8 @@ function init(data) {
   for (const p of projects) card(p);
   panels=Array.from(deck.querySelectorAll('.panel'));
   $('.copy h2').textContent=data.headline;
-  $('.copy p').textContent=data.bio;
+  window.__seoTitle=data.seo?.title;
+  $('.copy p').replaceChildren(...String(data.bio || '').split(/\n\s*\n/).flatMap((part,i)=>i?[document.createElement('br'),document.createElement('br'),part]:[part]));
   $('.email').hidden=!data.email;
   $('.email').textContent=data.email;
   $('.email').href='mailto:'+data.email;

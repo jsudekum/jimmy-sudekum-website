@@ -32,6 +32,13 @@ export function validate(data) {
   if (!data || !string(data.headline,250) || !data.headline.trim() ||
       !string(data.bio,2500) || !string(data.email,254)) return 'Check the headline and bio.';
   if (data.email && !/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(data.email)) return 'Check your email address.';
+  if (data.seo !== undefined) {
+    if (!data.seo || typeof data.seo !== 'object' || Array.isArray(data.seo)) return 'Check the SEO settings.';
+    for (const [key,max] of [['title',160],['description',320],['image',2048],['specialties',600],['linkedin',2048],['instagram',2048],['vimeo',2048],['youtube',2048],['resume',2048]])
+      if (data.seo[key] !== undefined && !string(data.seo[key],max)) return 'Check the SEO settings.';
+    for (const key of ['image','linkedin','instagram','vimeo','youtube','resume'])
+      if (data.seo[key] && !/^https:\/\//i.test(data.seo[key])) return 'SEO links need to start with https://.';
+  }
   if (!Array.isArray(data.projects) || data.projects.length>500) return 'Invalid project list.';
   const ids = new Set();
   for (const p of data.projects) {
@@ -43,8 +50,12 @@ export function validate(data) {
     if (!string(p.poster,2048) || !(/^\/(media|uploads)\/[a-z0-9-]+\.(webp|jpe?g|png|avif)$/i.test(p.poster) ||
          (/^https:\/\//i.test(p.poster) && URL.canParse(p.poster)))) return p.title+' needs a cover image.';
     if (!string(p.loop,2048) || (p.loop && source(p.loop)?.type !== 'direct')) return p.title+' needs a direct MP4 or WebM preview, or leave it empty.';
-    for (const [key,max] of [['agencyLabel',40],['directorLabel',40],['description',600]])
-      if (p[key] !== undefined && !string(p[key],max)) return 'Check the credit labels and description.';
+    for (const [key,max] of [['agencyLabel',40],['directorLabel',40],['description',1200],['slug',120],['client',120],['role',80],['seoTitle',180],['seoDescription',360],['alt',240],['uploadDate',10]])
+      if (p[key] !== undefined && !string(p[key],max)) return 'Check the credits, description and SEO fields.';
+    if (p.slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug)) return 'Project URLs can use lowercase letters, numbers and hyphens.';
+    if (p.uploadDate && !/^\d{4}-\d{2}-\d{2}$/.test(p.uploadDate)) return 'Use YYYY-MM-DD for the video publish date.';
+    if (p.year !== undefined && (!Number.isInteger(p.year) || p.year < 0 || p.year > 2100)) return 'Check the project year.';
+    if (p.duration !== undefined && (!Number.isFinite(p.duration) || p.duration < 0 || p.duration > 86400)) return 'Check the video duration.';
     if (p.loopPhone && (!string(p.loopPhone,2048) || source(p.loopPhone)?.type !== 'direct')) return p.title+' needs a direct MP4 or WebM phone loop, or leave it empty.';
     if (!Number.isFinite(p.focus) || p.focus<0 || p.focus>100) return 'Check the image position.';
   }
