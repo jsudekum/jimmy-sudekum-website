@@ -75,6 +75,30 @@ test('publish, conflict check, private draft filtering, restart and recovery',as
     body:JSON.stringify({restore:true,version:1})})).json();
   assert.deepEqual(restored.content,initial.content);
 });
+
+test('versioned assets cache long-term and security headers are present',async t=>{
+  const {url,request}=await setup(t);
+  const html=await (await request('/')).text();
+  assert.match(html,/href="\/favicon\.ico\?v=[a-f0-9]+"/);
+  assert.match(html,/href="\/apple-touch-icon\.png\?v=[a-f0-9]+"/);
+  const cssPath=/href="(\/site\.css\?v=[a-f0-9]+)"/.exec(html)[1];
+  const jsPath=/src="(\/site\.mjs\?v=[a-f0-9]+)"/.exec(html)[1];
+  const css=await request(cssPath);
+  assert.equal(css.headers.get('cache-control'),'public,max-age=31536000,immutable');
+  const cssText=await css.text();
+  assert.doesNotMatch(cssText,/film-grain|contrast\(|saturate\(|data:image/);
+  assert.match(cssText,/bricolage-grotesque\.woff2\?v=[a-f0-9]+/);
+  const js=await (await request(jsPath)).text();
+  assert.match(js,/viewer\.mjs\?v=[a-f0-9]+/);
+  const plain=await request('/site.css');
+  assert.equal(plain.headers.get('cache-control'),'no-cache');
+  assert.equal((await request('/site.css','GET',undefined,{'if-none-match':plain.headers.get('etag')})).status,304);
+  assert.equal((await request('/favicon.ico')).headers.get('content-type'),'image/x-icon');
+  assert.equal((await request('/apple-touch-icon.png')).headers.get('content-type'),'image/png');
+  const secure=await fetch(url+'/',{headers:{'x-forwarded-proto':'https'}});
+  assert.equal(secure.headers.get('strict-transport-security'),'max-age=31536000');
+});
+
 test('uploads and video byte ranges',async t=>{
   const {request}=await setup(t,{local:true});
   const poster=readFileSync(new URL('../public/media/youngla.jpg',import.meta.url));
