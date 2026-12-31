@@ -140,8 +140,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       res.setHeader('X-Content-Type-Options','nosniff');
       res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
       res.setHeader('Content-Security-Policy',[
-        "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-"font-src 'self' https://fonts.gstatic.com",
+        "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
         "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'self'",
         "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com",
         "img-src 'self' https: blob:", "media-src 'self' blob: https:", "worker-src 'self' blob:", "connect-src 'self' https:"
