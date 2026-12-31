@@ -67,13 +67,13 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .copy p,.email { font-weight:380; font-size:calc(1.36vw * var(--s-bio,1)); line-height:1.67; letter-spacing:-.012em; }
 .copy p { white-space:pre-line; margin-top:2.35vw; width:97.7%; }
 .email { display:inline-block; margin-top:1.5em; text-decoration-thickness:1px; }
-.client-marquee { width:min(76vw,1180px); margin-top:clamp(3rem,4.5vw,5.5rem); padding-top:clamp(1.5rem,2.25vw,2.5rem); overflow:hidden; border-top:1px solid rgba(243,237,226,.16); -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); }
+.client-marquee { width:min(76vw,1180px); margin-top:clamp(3.5rem,5vw,6rem); overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); }
 .client-track { display:flex; width:max-content; animation:client-marquee 42s linear infinite; }
 .client-marquee:hover .client-track { animation-play-state:paused; }
 .client-group { display:flex; align-items:center; gap:clamp(3rem,5vw,6.5rem); padding-right:clamp(3rem,5vw,6.5rem); }
-.client-group img { flex:none; width:auto; max-width:170px; object-fit:contain; filter:brightness(0) invert(1); opacity:.58; }
-.logo-nike { height:48px; } .logo-delta { height:27px; } .logo-square-enix,.logo-starbucks,.logo-bosch { height:46px; }
-.logo-doordash { height:42px; } .logo-espn { height:28px; } .logo-yahoo { height:30px; } .logo-eucerin { height:34px; } .logo-conde-nast { height:23px; }
+.client-group img { flex:none; width:auto; max-width:190px; object-fit:contain; }
+.logo-nike { height:48px; } .logo-delta { height:27px; } .logo-square-enix { height:25px; max-width:240px; } .logo-starbucks { height:46px; }
+.logo-doordash { height:42px; } .logo-espn { height:28px; } .logo-yahoo { height:30px; } .logo-amazon { height:36px; } .logo-riot-games { height:54px; }
 @keyframes client-marquee { to { transform:translateX(-50%); } }
 #archive { min-height:100vh; padding:calc(var(--top) + 3.6vw) max(4.9vw,var(--right)) calc(6vw + var(--bottom)) max(4.9vw,var(--left)); }
 #archive header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:clamp(32px,4vw,90px); }
