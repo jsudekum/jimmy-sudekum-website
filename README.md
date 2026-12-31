@@ -37,7 +37,7 @@ A draft belongs to the current browser tab. Publish before closing the tab. **Di
 
 ## Content to confirm before launch
 
-The title, bio, card order and YoungLA credits follow the supplied mockup. The email comes from Jimmy’s [contact page](https://www.jimmysudekum.com/about). The two short, silent previews are cropped excerpts from the [supplied video](https://cdn.savedly.net/6jdf8eyw). The films open through their original hosts.
+The title, bio, card order and YoungLA credits follow the supplied mockup. The email comes from Jimmy’s [contact page](https://www.jimmysudekum.com/about). The Inside FF7 preview ships locally; the YoungLA preview and DoorDash cover load from the live media host. The films open through their original hosts.
 
 | Placement | Project source | Film host |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Use a single Node.js 22+ process behind HTTPS with a persistent writable disk. S
 
 Run `node server.mjs`. Forward the original Host and X-Forwarded-Proto headers. Allow byte ranges and set the proxy upload limit and timeout to suit the film sizes. Keep the Node port private. Never expose the password-free development server through a tunnel. Production editing stays locked without a password. Sign-in sessions last 12 hours or until the server restarts.
 
-Back up the whole data directory, including `content.json` and `uploads/`. By default local data lives in `data/`. A new installation starts from `portfolio.json`. After the first publication the data directory takes precedence. To migrate a local publication, stop writes and copy that directory to the new persistent disk along with your backup. Keep the bundled `public/media` folder on every release.
+Back up the whole data directory, including `content.json` and `uploads/`. By default local data lives in `data/`. A new installation starts from `portfolio.json`. After the first publication the data directory takes precedence. To migrate a local publication, stop writes and copy that directory to the new persistent disk along with your backup. Keep the referenced files in `public/media` on every release.
 
 Before launch, check a real iPhone and Android handset on the final HTTPS domain. Test the phone crop, one swipe per card, reverse swipe, landscape rotation, full-film audio, Back, Escape, returning from the grid, and a CMS preview. Third-party playback can depend on the host, browser and allowed embed domains.
 
@@ -78,4 +78,4 @@ Before launch, check a real iPhone and Android handset on the final HTTPS domain
 
 Run `npm test` for validation, session, persistence, recovery and upload tests. For the browser tests, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser`. These tests use temporary content and local media. The YouTube iframe is stubbed in this repeatable suite. Browser checks cover ten viewport sizes, wheel and keyboard movement, touch, dialog history, the grid, uploads, reordering, hiding, draft preview, publishing, playback and recovery.
 
-The wordmark uses outlined Bricolage Grotesque glyphs with the reference spacing. Font and hls.js licenses are in `public/fonts` and `public/vendor`.
+The title is live Bricolage Grotesque text. Font and hls.js licenses are in `public/fonts` and `public/vendor`.
