@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -14,7 +14,9 @@
   <meta property="og:image" content="https://jimmysudekum.com/media/inside-ff7.jpg">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Jimmy Sudekum","jobTitle":"Video Editor","url":"https://jimmysudekum.com/"}</script>
   <title>Jimmy Sudekum | Video Editor</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/site.css">
   <link rel="preload" as="font" href="/fonts/bricolage-grotesque.woff2" type="font/woff2" crossorigin>
   <script id="content" type="application/json"><!--content--></script>
@@ -25,7 +27,7 @@
     <p id="instructions" class="sr">Scroll, swipe or use the arrow keys to move between projects. Press Enter to open a film.</p>
     <section class="panel intro" id="title">
       <h1><span class="sr">Jimmy Sudekum. Video editor.</span><!--wordmark--></h1>
-      <button class="cover-button" aria-label="View selected work"></button>
+      <button type="button" class="cover-button" aria-label="View selected work"></button>
     </section>
     <section class="panel about below" id="bio" inert>
       <div class="about-scroll">
@@ -34,14 +36,14 @@
       </div>
     </section>
   </main>
-  <main id="archive" hidden>
+  <main id="archive" aria-label="More Work" hidden>
     <header><h1>More Work</h1><a href="/#bio" class="back">Back</a></header>
     <div class="grid"></div>
   </main>
   <dialog id="viewer" tabindex="-1" aria-labelledby="movie-title" aria-describedby="dismiss">
-    <h2 id="movie-title" class="sr"></h2>
+    <h2 id="movie-title" class="sr">Film</h2>
     <span class="sr" id="dismiss">Press Escape, go back, swipe down or tap outside the film to return.</span>
-    <button class="exit" aria-label="Close film">&#10005;</button>
+    <button type="button" class="exit" aria-label="Close film">&#10005;</button>
     <div class="cinema">
       <div class="screen"></div>
       <dl></dl>
