@@ -106,6 +106,7 @@ export function showFilm(project,button) {
     play(project,media);
   } else {
     playButton=document.createElement('button');
+    playButton.type='button';
     playButton.className='play';
     playButton.setAttribute('aria-label','Play '+project.title);
     playButton.innerHTML='<img alt=""><svg viewBox="0 0 50 56" aria-hidden="true"><path d="M6 7L44 28 6 49Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round" fill="white" fill-opacity=".9"/></svg>';

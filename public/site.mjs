@@ -35,6 +35,7 @@ const tag=(name,cls,text)=>{
 function card(p) {
   const home=p.place==='home';
   const button=tag('button',home?'panel feature below':'tile');
+  button.type='button';
   button.dataset.id=p.id;
   button.dataset.slug=p.slug;
   button.setAttribute('aria-label','Watch '+p.title);
@@ -46,7 +47,8 @@ function card(p) {
   });
   const img=tag('img','card-media');
   img.alt='';
-  img.src=p.poster;
+  img.decoding='async';
+  img.dataset.src=p.poster;
   img.style.objectPosition=p.focus+'% 50%';
   if (home) {
     button.inert=true;
@@ -56,11 +58,11 @@ function card(p) {
       video.muted=video.defaultMuted=video.playsInline=video.loop=true;
       video.setAttribute('aria-hidden','true');
       video.preload='none';
-      video.poster=p.poster;
       video.dataset.wide=p.loop;
       video.dataset.tall=p.loopPhone || '';
       video.dataset.focus=img.style.objectPosition;
       video.addEventListener('error',()=>{video.hidden=true;});
+      video.addEventListener('playing',()=>preloadNext(video));
       button.append(video);
     }
     const label=tag('span','caption');
@@ -89,13 +91,62 @@ function card(p) {
   }
   buttons.set(p.id,button);
 }
+function loadCover(panel,priority='low') {
+  const img=panel?.querySelector('img.card-media');
+  if (!img) return;
+  img.fetchPriority=priority;
+  if (!img.dataset.src) return;
+  img.src=img.dataset.src;
+  delete img.dataset.src;
+}
+function videoSource(video) {
+  return (tall.matches && video.dataset.tall) || video.dataset.wide;
+}
+function prepareVideo(panel) {
+  const video=panel?.querySelector('video');
+  if (!video) return null;
+  const src=videoSource(video);
+  if (!src) { video.hidden=true; return null; }
+  video.preload='auto';
+  if (video.getAttribute('src')!==src) {
+    video.pause();
+    video.src=src;
+    video.load();
+  }
+  return video;
+}
+function canPreload() {
+  return !document.hidden && !isOpen() && !deck.hidden && !reduced.matches && !navigator.connection?.saveData;
+}
+function preloadPanel(panel) {
+  if (!panel || !canPreload()) return;
+  loadCover(panel,'high');
+  const img=panel.querySelector('img.card-media');
+  const start=()=>{
+    if (canPreload() && panels.indexOf(panel)===current+1) prepareVideo(panel)?.pause();
+  };
+  // The cover wins the connection first, so a slow card is never black while its film preloads.
+  if (!img || (img.complete && img.naturalWidth)) start();
+  else {
+    img.addEventListener('load',start,{once:true});
+    img.addEventListener('error',start,{once:true});
+  }
+}
+function preloadNext(fromVideo) {
+  if (!canPreload()) return;
+  const index=panels.findIndex(panel=>panel.contains(fromVideo));
+  if (index!==current) return;
+  preloadPanel(panels[index+1]);
+}
 function media() {
   const pauseAll=document.hidden || isOpen() || deck.hidden || reduced.matches || navigator.connection?.saveData;
+  loadCover(panels[current],'high');
+  loadCover(panels[current+1]);
+  loadCover(panels[current-1]);
   for (const [i,panel] of panels.entries()) {
     const video=panel.querySelector('video');
     if (!video) continue;
-    const vertical=tall.matches && video.dataset.tall;
-    const src=vertical || video.dataset.wide;
+    const src=videoSource(video);
     video.style.objectPosition='50% 50%';
     if (video.hasAttribute('src') && video.getAttribute('src')!==src) {
       video.pause();
@@ -104,9 +155,10 @@ function media() {
     }
     if (!src) { video.hidden=true; continue; }
     if (!pauseAll && i===current) {
-      if (!video.hasAttribute('src')) video.src=src;
+      prepareVideo(panel);
       video.hidden=false;
       if (video.paused) video.play().catch(()=>{ if (video.paused) video.hidden=true; });
+      else preloadNext(video);
     } else {
       video.pause();
       if (reduced.matches) video.hidden=true;
@@ -116,6 +168,8 @@ function media() {
       }
     }
   }
+  // Start the first film behind the title so the first slide is already moving.
+  if (!pauseAll && current===0) preloadPanel(panels[1]);
 }
 function finish() {
   clearTimeout(timer);
@@ -165,6 +219,10 @@ function sync() {
   const changed=grid.hidden===inGrid;
   grid.hidden=!inGrid;
   deck.hidden=inGrid;
+  if (inGrid) for (const img of grid.querySelectorAll('img[data-src]')) {
+    img.src=img.dataset.src;
+    delete img.dataset.src;
+  }
   document.title=(inGrid?'More Work | Jimmy Sudekum, Video Editor':'Jimmy Sudekum | Video Editor');
   if (!state.film) hideFilm();
   if (!inGrid) {
