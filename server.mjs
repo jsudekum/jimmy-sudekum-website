@@ -1,6 +1,7 @@
 import {designCSS} from './public/design.mjs';
 import http from 'node:http';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync, createReadStream, createWriteStream, statSync, unlinkSync } from 'node:fs';
 import { once } from 'node:events';
 import { join, resolve, dirname, relative, posix } from 'node:path';
@@ -19,19 +20,27 @@ const types = {
 
 const publicRoot=join(root,'public');
 const assetVersions=new Map();
+const assetTexts=new Map();
+const compressedAssets=new Map();
 function publicPath(pathname) {
   const path=resolve(publicRoot,'.'+pathname);
   return path.startsWith(publicRoot+'/') && statSync(path,{throwIfNoEntry:false})?.isFile() ? path : null;
 }
 function assetText(pathname,seen=new Set()) {
+  if (!seen.size && assetTexts.has(pathname)) return assetTexts.get(pathname);
   const path=publicPath(pathname);
   const text=readFileSync(path,'utf8');
-  if (pathname.startsWith('/vendor/')) return text;
-  return text.replace(/(['"`(])((?:\.\/|\/)?(?:[\w-]+\/)*[\w.-]+\.(?:css|mjs|woff2|svg|png|jpe?g|webp|avif|mp4|webm|ico))(?=['"`)]|$)/g,
+  if (pathname.startsWith('/vendor/')) {
+    if (!seen.size) assetTexts.set(pathname,text);
+    return text;
+  }
+  const transformed=text.replace(/(['"`(])((?:\.\/|\/)?(?:[\w-]+\/)*[\w.-]+\.(?:css|mjs|woff2|svg|png|jpe?g|webp|avif|mp4|webm|ico))(?=['"`)]|$)/g,
     (match,prefix,reference)=>{
       const target=reference.startsWith('/') ? reference : posix.normalize(posix.join(posix.dirname(pathname),reference));
       return publicPath(target) ? prefix+reference+'?v='+assetVersion(target,new Set(seen).add(pathname)) : match;
     });
+  if (!seen.size) assetTexts.set(pathname,transformed);
+  return transformed;
 }
 function assetVersion(pathname,seen=new Set()) {
   if (assetVersions.has(pathname)) return assetVersions.get(pathname);
@@ -69,9 +78,19 @@ const oldPages = ['/about','/squareenix','/yla','/doordash','/amazon','/espn','/
 const localHosts = ['localhost','127.0.0.1','[::1]'];
 const fail = (status,message) => { throw Object.assign(new Error(message),{status}); };
 
-function send(res,status,body,type='application/json') {
-  res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store'});
-  res.end(typeof body === 'string' ? body : JSON.stringify(body));
+function send(res,status,body,type='application/json',req=null) {
+  const text=typeof body === 'string' ? body : JSON.stringify(body);
+  const headers={'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store'};
+  if (req?.headers['accept-encoding']?.includes('gzip') && text.length>1024) {
+    const compressed=gzipSync(text);
+    headers['Content-Encoding']='gzip';
+    headers['Content-Length']=compressed.length;
+    headers.Vary='Accept-Encoding';
+    res.writeHead(status,headers);
+    return res.end(req.method==='HEAD' ? undefined : compressed);
+  }
+  res.writeHead(status,headers);
+  res.end(text);
 }
 async function json(req,limit=2_000_000) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') fail(415,'Use JSON.');
@@ -90,9 +109,12 @@ function file(req,res,path,immutable=false,isVersioned=false) {
   if (!Object.hasOwn(types,ext) || !stat?.isFile()) fail(404,'File not found.');
   const pathname='/'+relative(publicRoot,path).split('\\').join('/');
   const local=path.startsWith(publicRoot+'/');
-  const body=local && /\.(?:css|mjs)$/.test(pathname) ? Buffer.from(assetText(pathname)) : null;
+  const textAsset=local && /\.(?:css|mjs|svg|txt)$/.test(pathname);
+  const body=textAsset ? Buffer.from(/\.(?:css|mjs)$/.test(pathname) ? assetText(pathname) : readFileSync(path,'utf8')) : null;
   const size=body?.length ?? stat.size;
-  const etag='"'+(local ? assetVersion(pathname) : path.split('/').at(-1))+'"';
+  const baseEtag=local ? assetVersion(pathname) : path.split('/').at(-1);
+  const gzip=textAsset && !req.headers.range && req.headers['accept-encoding']?.includes('gzip');
+  const etag='"'+baseEtag+(gzip?'-gzip':'')+'"';
   const headers = {'Content-Type':types[ext],'Accept-Ranges':'bytes',
     'Cache-Control':immutable||isVersioned?'public,max-age=31536000,immutable':'no-cache',
     'ETag':etag,'Last-Modified':stat.mtime.toUTCString()};
@@ -110,6 +132,16 @@ function file(req,res,path,immutable=false,isVersioned=false) {
       return res.end();
     }
     headers['Content-Range']='bytes '+start+'-'+end+'/'+size;
+  }
+  if (gzip) {
+    if (!compressedAssets.has(pathname)) compressedAssets.set(pathname,gzipSync(body));
+    const compressed=compressedAssets.get(pathname);
+    headers['Content-Encoding']='gzip';
+    headers['Content-Length']=compressed.length;
+    headers.Vary='Accept-Encoding';
+    delete headers['Accept-Ranges'];
+    res.writeHead(200,headers);
+    return res.end(req.method==='HEAD' ? undefined : compressed);
   }
   headers['Content-Length']=end-start+1;
   res.writeHead(range?206:200, headers);
@@ -228,11 +260,11 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         if (page!=='/') html=html.replace('<title>Jimmy Sudekum | Video','<title>More Work | Jimmy Sudekum, Video')
           .replace('href="https://jimmysudekum.com/"','href="https://jimmysudekum.com/more-work"');
         traffic.record(req,url,page==='/'?'/':'/more-work');
-        return send(res,200,html,'text/html');
+        return send(res,200,html,'text/html',req);
       }
       if (read && ['/admin','/admin/'].includes(page)) {
         res.setHeader('X-Robots-Tag','noindex');
-        return send(res,200,versionHTML(load('admin.html')),'text/html');
+        return send(res,200,versionHTML(load('admin.html')),'text/html',req);
       }
       if (read && /^\/(?:fonts\/|logos\/|media\/|vendor\/)?[\w-]+(?:\.[\w-]+)+$/.test(page))
         return file(req,res,join(root,'public',page),false,url.searchParams.get('v')===assetVersion(page));

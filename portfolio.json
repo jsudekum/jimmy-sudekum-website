@@ -22,7 +22,7 @@
       "director": "Jimmy Derner",
       "film": "https://video.squarespace-cdn.com/content/v1/659f6c2a8f42dc015538fdb2/87a3ef85-743d-40e1-aaa3-b4de647e5911/playlist.m3u8",
       "poster": "/media/youngla.jpg",
-      "loop": "/media/youngla.mp4",
+      "loop": "https://pub-78f1c0d5371544b18bf1d795eb2daa73.r2.dev/gif_yla_16x9.mp4",
       "focus": 45
     },
     {
@@ -32,7 +32,7 @@
       "agency": "",
       "director": "Danielle LeFever",
       "film": "https://video.squarespace-cdn.com/content/v1/659f6c2a8f42dc015538fdb2/2e216f0f-11e8-4d44-b793-28299d626883/playlist.m3u8",
-      "poster": "/media/doordash.jpg",
+      "poster": "https://pub-ae5572eda34d4eb6aaef397990930509.r2.dev/cover_doordash_highfive.png",
       "loop": "",
       "focus": 63
     },
