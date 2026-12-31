@@ -1,4 +1,5 @@
 import {validate, placements} from './media.mjs';
+import {enrichContent} from './seo.mjs';
 
 import {designPage} from '/design.mjs';
 import {trafficPage} from './traffic-view.mjs';
@@ -6,6 +7,7 @@ const $=s=>document.querySelector(s);
 const form=$('#project'), edit=$('#edit'), review=$('#review');
 const field=name=>form.elements.namedItem(name);
 const about={headline:$('#headline'),bio:$('#bioText'),email:$('#email')};
+const seoFields={title:$('#seoTitle'),description:$('#seoDescription'),image:$('#seoImage'),specialties:$('#seoSpecialties'),linkedin:$('#seoLinkedin'),instagram:$('#seoInstagram'),vimeo:$('#seoVimeo'),youtube:$('#seoYoutube'),resume:$('#seoResume')};
 const sessionKey='portfolio-draft';
 let saved,draft,dirty=false,editing=null,uploading=false;
 function el(tag,text,cls) {
@@ -104,14 +106,15 @@ function draw(focusId) {
 }
 function paint(result,resume=false) {
   saved=result;
-  draft=structuredClone(saved.content);
+  draft=enrichContent(saved.content);
   if (resume) {
     try {
       const prior=JSON.parse(sessionStorage.getItem(sessionKey));
-      if (prior?.version===saved.version) draft=prior.content;
+      if (prior?.version===saved.version) draft=enrichContent(prior.content);
     } catch {}
   }
   for (const [key,input] of Object.entries(about)) input.value=draft[key];
+  for (const [key,input] of Object.entries(seoFields)) input.value=draft.seo?.[key] || '';
   $('#login').hidden=true;
   $('#login').reset();
   $('#studio').hidden=$('nav').hidden=false;
@@ -133,6 +136,9 @@ $('#login').onsubmit=async event=>{
 };
 for (const [key,input] of Object.entries(about)) {
   input.oninput=()=>{draft[key]=input.value; changed();};
+}
+for (const [key,input] of Object.entries(seoFields)) {
+  input.oninput=()=>{draft.seo ||= {}; draft.seo[key]=input.value; changed();};
 }
 function crop() {
   const image=$('.framing img');
@@ -190,7 +196,7 @@ function openProject(p) {
   $('#remove').hidden=!p;
   $('#feedback').textContent='';
   form.reset();
-  for (const [key,value] of Object.entries(p || {focus:50})) {
+  for (const [key,value] of Object.entries(p || {focus:50,role:'Editor',year:'',duration:''})) {
     if (field(key)) field(key).value=value;
   }
   crop();
@@ -239,7 +245,7 @@ form.onsubmit=event=>{
   if (uploading) return;
   const p=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,v.trim()]));
   p.id=editing?.id || crypto.randomUUID();
-  p.focus=Number(p.focus);
+  p.focus=Number(p.focus); p.year=Number(p.year || 0); p.duration=Number(p.duration || 0);
   const issue=validate({...saved.content,projects:[p]});
   if (issue) { $('#feedback').textContent=issue; return; }
   if (editing && p.place===editing.place) draft.projects[draft.projects.indexOf(editing)]=p;
@@ -255,6 +261,7 @@ $('#discard').onclick=()=>{
 };
 async function publish(restore=false) {
   if (restore && !confirm('Replace the live site and this draft with the previous published version?')) return;
+  if (!restore) draft=enrichContent(draft);
   const issue=restore?'':validate(draft);
   if (issue) return error(issue);
   $('#studio').inert=$('nav').inert=true;
@@ -277,6 +284,7 @@ $('#logout').onclick=async()=>{
   } catch(e){error(e.message);}
 };
 $('#preview').onclick=()=>{
+  draft=enrichContent(draft);
   const issue=validate(draft);
   if (issue) return error(issue);
   $('iframe').src='/?preview';
