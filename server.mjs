@@ -234,7 +234,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         res.setHeader('X-Robots-Tag','noindex');
         return send(res,200,versionHTML(load('admin.html')),'text/html');
       }
-      if (read && /^\/(?:fonts\/|media\/|vendor\/)?[\w-]+(?:\.[\w-]+)+$/.test(page))
+      if (read && /^\/(?:fonts\/|logos\/|media\/|vendor\/)?[\w-]+(?:\.[\w-]+)+$/.test(page))
         return file(req,res,join(root,'public',page),false,url.searchParams.get('v')===assetVersion(page));
       if (read && /^\/uploads\/[a-f0-9]{40}\.(jpg|png|webp|mp4|webm)$/.test(page))
         return file(req,res,join(dataDir,page),true);

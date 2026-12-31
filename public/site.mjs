@@ -289,6 +289,30 @@ function readLink() {
 }
 
 $('.cover-button').onclick=()=>go(1);
+// Editor. responds to the cursor letter by letter through Bricolage's weight and width axes.
+const editorLetters=[...document.querySelectorAll('.role>span>span')];
+let editorFrame;
+function resetEditor() {
+  cancelAnimationFrame(editorFrame);
+  for (const letter of editorLetters) {
+    letter.style.removeProperty('--editor-weight');
+    letter.style.removeProperty('--editor-width');
+  }
+}
+$('#title').addEventListener('pointermove',event=>{
+  if (reduced.matches || event.pointerType==='touch') return;
+  cancelAnimationFrame(editorFrame);
+  editorFrame=requestAnimationFrame(()=>{
+    for (const letter of editorLetters) {
+      const box=letter.getBoundingClientRect();
+      const distance=Math.hypot(event.clientX-(box.left+box.width/2),event.clientY-(box.top+box.height/2));
+      const influence=Math.max(0,1-distance/300)**2;
+      letter.style.setProperty('--editor-weight',Math.round(660+140*influence));
+      letter.style.setProperty('--editor-width',(94+24*influence).toFixed(1));
+    }
+  });
+});
+$('#title').addEventListener('pointerleave',resetEditor);
 $('.more').onclick=event=>{
   if (event.metaKey || event.ctrlKey || event.shiftKey) return;
   event.preventDefault();

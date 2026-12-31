@@ -31,7 +31,7 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .first>span { left:calc(var(--u)*-4); top:calc(var(--u)*-52); font-size:calc(var(--u)*310); letter-spacing:calc(var(--u)*-13); }
 .last>span { left:calc(var(--u)*-12); top:calc(var(--u)*-47); font-size:calc(var(--u)*310); letter-spacing:calc(var(--u)*-13); }
 .role>span { left:calc(var(--u)*-6); top:calc(var(--u)*-7); font-size:calc(var(--u)*92); letter-spacing:calc(var(--u)*-1.5); }
-.role>span>span { display:inline-block; transform-origin:center; animation:letter .28s cubic-bezier(.16,.83,.29,1.16) both; animation-delay:.95s; }
+.role>span>span { display:inline-block; transform-origin:center; font-variation-settings:"opsz" 16,"wght" var(--editor-weight,715),"wdth" var(--editor-width,100); transition:font-variation-settings .18s ease-out; animation:letter .28s cubic-bezier(.16,.83,.29,1.16) both; animation-delay:.95s; }
 .role>span>span:nth-child(2){animation-delay:1.02s}
 .role>span>span:nth-child(3){animation-delay:1.09s}
 .role>span>span:nth-child(4){animation-delay:1.16s}
@@ -67,6 +67,14 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .copy p,.email { font-weight:380; font-size:calc(1.36vw * var(--s-bio,1)); line-height:1.67; letter-spacing:-.012em; }
 .copy p { white-space:pre-line; margin-top:2.35vw; width:97.7%; }
 .email { display:inline-block; margin-top:1.5em; text-decoration-thickness:1px; }
+.client-marquee { width:min(76vw,1180px); margin-top:clamp(3rem,4.5vw,5.5rem); padding-top:clamp(1.5rem,2.25vw,2.5rem); overflow:hidden; border-top:1px solid rgba(243,237,226,.16); -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); }
+.client-track { display:flex; width:max-content; animation:client-marquee 42s linear infinite; }
+.client-marquee:hover .client-track { animation-play-state:paused; }
+.client-group { display:flex; align-items:center; gap:clamp(3rem,5vw,6.5rem); padding-right:clamp(3rem,5vw,6.5rem); }
+.client-group img { flex:none; width:auto; max-width:170px; object-fit:contain; filter:brightness(0) invert(1); opacity:.58; }
+.logo-nike { height:48px; } .logo-delta { height:27px; } .logo-square-enix,.logo-starbucks,.logo-bosch { height:46px; }
+.logo-doordash { height:42px; } .logo-espn { height:28px; } .logo-yahoo { height:30px; } .logo-eucerin { height:34px; } .logo-conde-nast { height:23px; }
+@keyframes client-marquee { to { transform:translateX(-50%); } }
 #archive { min-height:100vh; padding:calc(var(--top) + 3.6vw) max(4.9vw,var(--right)) calc(6vw + var(--bottom)) max(4.9vw,var(--left)); }
 #archive header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:clamp(32px,4vw,90px); }
 #archive h1 { font-size:calc(clamp(40px,7vw,160px) * var(--s-archive,1)); letter-spacing:-.06em; line-height:1; font-weight:715; }
@@ -115,6 +123,7 @@ dd { font-weight:300; }
   .copy h2 { font-size:calc(clamp(27px,7.7vw,45px) * var(--s-headline,1)); white-space:normal; line-height:1.16; }
   .copy p { margin-top:1.55rem; width:100%; }
   .copy p,.email { font-size:calc(clamp(16px,4.12vw,20px) * var(--s-bio,1)); line-height:1.52; }
+  .client-marquee { width:100%; margin-top:3.5rem; }
   .caption { gap:.45rem; padding:6vw 5.8vw calc(7vw + var(--bottom)); }
   .project-name { font-size:calc(clamp(28px,8.2vw,44px) * var(--s-title,1)); font-weight:250; }
   .agency { font-size:calc(clamp(16px,4.3vw,24px) * var(--s-credit,1)); }
@@ -140,6 +149,10 @@ dd { font-weight:300; }
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important; }
+  .client-marquee { -webkit-mask-image:none; mask-image:none; }
+  .client-track { width:auto; }
+  .client-group { flex-wrap:wrap; padding-right:0; }
+  .client-group[aria-hidden="true"] { display:none; }
 }
 .description { max-width:70ch; margin-top:.8em; font-size:clamp(15px,1.2vw,28px); font-weight:300; line-height:1.5; white-space:pre-line; overflow-wrap:anywhere; }
 @media(max-width:700px) { .description { padding:0 .3rem; font-size:16px; } }
