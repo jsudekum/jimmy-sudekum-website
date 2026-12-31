@@ -96,7 +96,7 @@ function media() {
     if (!video) continue;
     const vertical=tall.matches && video.dataset.tall;
     const src=vertical || video.dataset.wide;
-    video.style.objectPosition=vertical?'50% 50%':video.dataset.focus;
+    video.style.objectPosition='50% 50%';
     if (video.hasAttribute('src') && video.getAttribute('src')!==src) {
       video.pause();
       video.removeAttribute('src');
