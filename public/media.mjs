@@ -1,6 +1,6 @@
 // Shared by the editor, publishing endpoint and player. Never accept iframe HTML.
 export function source(raw) {
-  if (/^\/(media|uploads)\/[a-z0-9-]+\.(mp4|webm)$/i.test(raw)) return {type:'direct', url:raw};
+  if (/^\/(media|uploads)\/[a-z0-9-]+\.(mp4|webm)(\?v=[a-f0-9]{16})?$/i.test(raw)) return {type:'direct', url:raw};
   let url;
   try { url = new URL(raw); } catch { return null; }
   if (url.protocol !== 'https:' || url.username || url.password) return null;

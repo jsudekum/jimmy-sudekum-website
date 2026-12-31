@@ -1,21 +1,68 @@
 import {designCSS} from './public/design.mjs';
 import http from 'node:http';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync, createReadStream, createWriteStream, statSync, unlinkSync } from 'node:fs';
 import { once } from 'node:events';
-import { join, resolve, dirname } from 'node:path';
+import { join, resolve, dirname, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from './public/media.mjs';
 import { createTraffic } from './traffic.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const load = file => readFileSync(join(root,file),'utf8');
-const template = load('index.html').replace('<!--wordmark-->',load('wordmark.svg'));
+let template = load('index.html').replace('<!--wordmark-->',load('wordmark.svg'));
 const types = {
   css:'text/css', mjs:'text/javascript', svg:'image/svg+xml', html:'text/html',
   jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', png:'image/png', avif:'image/avif',
-  mp4:'video/mp4', webm:'video/webm', woff2:'font/woff2', txt:'text/plain'
+  mp4:'video/mp4', webm:'video/webm', woff2:'font/woff2', txt:'text/plain', ico:'image/x-icon'
 };
+
+const publicRoot=join(root,'public');
+const assetVersions=new Map();
+function publicPath(pathname) {
+  const path=resolve(publicRoot,'.'+pathname);
+  return path.startsWith(publicRoot+'/') && statSync(path,{throwIfNoEntry:false})?.isFile() ? path : null;
+}
+function assetText(pathname,seen=new Set()) {
+  const path=publicPath(pathname);
+  const text=readFileSync(path,'utf8');
+  if (pathname.startsWith('/vendor/')) return text;
+  return text.replace(/(['"`(])((?:\.\/|\/)?(?:[\w-]+\/)*[\w.-]+\.(?:css|mjs|woff2|svg|png|jpe?g|webp|avif|mp4|webm|ico))(?=['"`)]|$)/g,
+    (match,prefix,reference)=>{
+      const target=reference.startsWith('/') ? reference : posix.normalize(posix.join(posix.dirname(pathname),reference));
+      return publicPath(target) ? prefix+reference+'?v='+assetVersion(target,new Set(seen).add(pathname)) : match;
+    });
+}
+function assetVersion(pathname,seen=new Set()) {
+  if (assetVersions.has(pathname)) return assetVersions.get(pathname);
+  const path=publicPath(pathname);
+  if (!path) return '';
+  const body=/\.(?:css|mjs)$/.test(pathname) && !seen.has(pathname) ? assetText(pathname,seen) : readFileSync(path);
+  const version=createHash('sha256').update(body).digest('hex').slice(0,16);
+  if (!seen.size) assetVersions.set(pathname,version);
+  return version;
+}
+function versioned(pathname) {
+  return publicPath(pathname) ? pathname+'?v='+assetVersion(pathname) : pathname;
+}
+function versionHTML(html) {
+  return html.replace(/((?:href|src)=["'])(\/(?:[\w-]+\/)*[\w-]+\.(?:css|mjs|woff2|svg|png|jpe?g|webp|avif|mp4|webm|ico))(["'])/g,
+      (match,prefix,pathname,suffix)=>prefix+versioned(pathname)+suffix)
+    .replace(/(content="https:\/\/jimmysudekum\.com)(\/media\/[\w-]+\.(?:png|jpe?g|webp|avif))(")/g,
+      (match,prefix,pathname,suffix)=>prefix+versioned(pathname)+suffix);
+}
+function versionContent(content) {
+  const copy=structuredClone(content);
+  for (const project of copy.projects) {
+    for (const key of ['film','poster','loop','loopPhone']) {
+      const value=project[key];
+      if (typeof value==='string' && value.startsWith('/') && !value.startsWith('/uploads/')) project[key]=versioned(value);
+    }
+  }
+  return copy;
+}
+template=versionHTML(template);
+
 const id = () => randomBytes(20).toString('hex');
 const escape = s => String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const oldPages = ['/about','/squareenix','/yla','/doordash','/amazon','/espn','/airtable'];
@@ -37,32 +84,41 @@ async function json(req,limit=2_000_000) {
   try { return JSON.parse(Buffer.concat(parts).toString()); }
   catch { fail(400,'Invalid JSON.'); }
 }
-function file(req,res,path,immutable=false) {
-  const ext = path.split('.').at(-1);
+function file(req,res,path,immutable=false,isVersioned=false) {
+  const ext = path.split('.').at(-1).toLowerCase();
   const stat = statSync(path,{throwIfNoEntry:false});
   if (!Object.hasOwn(types,ext) || !stat?.isFile()) fail(404,'File not found.');
+  const pathname='/'+relative(publicRoot,path).split('\\').join('/');
+  const local=path.startsWith(publicRoot+'/');
+  const body=local && /\.(?:css|mjs)$/.test(pathname) ? Buffer.from(assetText(pathname)) : null;
+  const size=body?.length ?? stat.size;
+  const etag='"'+(local ? assetVersion(pathname) : path.split('/').at(-1))+'"';
   const headers = {'Content-Type':types[ext],'Accept-Ranges':'bytes',
-    'Cache-Control':immutable?'public,max-age=31536000,immutable':'no-cache',
-    'Last-Modified':stat.mtime.toUTCString()};
-  let start=0, end=stat.size-1;
+    'Cache-Control':immutable||isVersioned?'public,max-age=31536000,immutable':'no-cache',
+    'ETag':etag,'Last-Modified':stat.mtime.toUTCString()};
+  if (!req.headers.range && [etag,'*'].includes(req.headers['if-none-match'])) {
+    res.writeHead(304,headers);
+    return res.end();
+  }
+  let start=0, end=size-1;
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
   if (range) {
-    start=range[1] ? Number(range[1]) : Math.max(stat.size-Number(range[2]),0);
+    start=range[1] ? Number(range[1]) : Math.max(size-Number(range[2]),0);
     if (range[1] && range[2]) end=Math.min(end,Number(range[2]));
     if (start>end || start<0) {
-      res.writeHead(416,{'Content-Range':'bytes */'+stat.size});
+      res.writeHead(416,{'Content-Range':'bytes */'+size});
       return res.end();
     }
-    headers['Content-Range']='bytes '+start+'-'+end+'/'+stat.size;
+    headers['Content-Range']='bytes '+start+'-'+end+'/'+size;
   }
   headers['Content-Length']=end-start+1;
   res.writeHead(range?206:200, headers);
   if (req.method==='HEAD') return res.end();
+  if (body) return res.end(body.subarray(start,end+1));
   const stream = createReadStream(path,{start,end});
   res.on('close',()=>stream.destroy());
   stream.on('error',()=>res.destroy()).pipe(res);
 }
-
 function detect(bytes) {
   if (bytes.subarray(0,3).toString('hex')==='ffd8ff') return 'jpg';
   if (bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a') return 'png';
@@ -139,6 +195,8 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         && !req.headers.forwarded && !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'];
       const token = /(?:^|; *)studio=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
       const loggedIn=(!password && here) || sessions.get(token)>Date.now();
+      if (req.headers['x-forwarded-proto']==='https' || req.socket.encrypted)
+        res.setHeader('Strict-Transport-Security','max-age=31536000');
       res.setHeader('X-Content-Type-Options','nosniff');
       res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
       res.setHeader('Content-Security-Policy',[
@@ -156,7 +214,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         return res.end();
       }
       if (read && ['/', '/more-work','/more-work/'].includes(page)) {
-        const content={...state.content,projects:state.content.projects.filter(p=>p.place!=='hidden')};
+        const content=versionContent({...state.content,projects:state.content.projects.filter(p=>p.place!=='hidden')});
         // Keep the address out of the page source so simple bots can't copy it. site.mjs decodes it.
         const {email,...rest}=content;
         const data=JSON.stringify({...rest,email:'',emailCode:Buffer.from(email).toString('base64')}).replaceAll('<','\\u003c');
@@ -174,10 +232,10 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       }
       if (read && ['/admin','/admin/'].includes(page)) {
         res.setHeader('X-Robots-Tag','noindex');
-        return send(res,200,load('admin.html'),'text/html');
+        return send(res,200,versionHTML(load('admin.html')),'text/html');
       }
       if (read && /^\/(?:fonts\/|media\/|vendor\/)?[\w-]+(?:\.[\w-]+)+$/.test(page))
-        return file(req,res,join(root,'public',page));
+        return file(req,res,join(root,'public',page),false,url.searchParams.get('v')===assetVersion(page));
       if (read && /^\/uploads\/[a-f0-9]{40}\.(jpg|png|webp|mp4|webm)$/.test(page))
         return file(req,res,join(dataDir,page),true);
       if (!page.startsWith('/api/')) fail(404,'Not found.');
