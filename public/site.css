@@ -1,10 +1,10 @@
-@font-face{font-family:Bricolage;src:url(/fonts/bricolage-grotesque.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@200..800&display=swap");
 :root {
   --paper:#f3ede2; --ink:#0b0b0b; --accent:#cd4828;
   --top:env(safe-area-inset-top,0px); --bottom:env(safe-area-inset-bottom,0px);
   --left:env(safe-area-inset-left,0px); --right:env(safe-area-inset-right,0px);
   --slide:820ms cubic-bezier(.67,.01,.29,1);
-  font-family:Bricolage,Arial,sans-serif; font-optical-sizing:none; font-variation-settings:"opsz" 16;
+  font-family:"Bricolage Grotesque",Arial,sans-serif; font-optical-sizing:none; font-variation-settings:"opsz" 16;
   background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%;
 }
 * { box-sizing:border-box; }
@@ -61,7 +61,7 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .caption {
   display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:.4vw;
   padding:max(2vw,var(--top)) max(2vw,var(--right)) max(1.85vw,var(--bottom),20px) max(2vw,var(--left),20px);
-  pointer-events:none; overflow-wrap:anywhere; transform:translateY(0); font-family:Bricolage,Arial,sans-serif;
+  pointer-events:none; overflow-wrap:anywhere; transform:translateY(0); font-family:"Bricolage Grotesque",Arial,sans-serif;
 }
 .below .caption { transform:translateY(-100%); }
 .project-name { text-wrap:balance; text-transform:uppercase; font-weight:200; font-size:calc(clamp(1.95rem,4.28vw,8rem) * var(--s-title,1)); line-height:1.04; letter-spacing:0; }
