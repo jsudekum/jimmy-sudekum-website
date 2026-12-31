@@ -328,4 +328,7 @@ if (preview) {
   };
   addEventListener('message',load);
   parent.postMessage({ready:true},location.origin);
-} else init(JSON.parse($('#content').textContent));
+} else {
+  const data=JSON.parse($('#content').textContent);
+  init({...data,email:atob(data.emailCode)});
+}
