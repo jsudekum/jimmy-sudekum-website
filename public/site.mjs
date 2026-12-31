@@ -7,7 +7,7 @@ const deck=$('#deck'), grid=$('#archive'), bio=$('#bio'), bioScroll=$('.about-sc
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const tall=matchMedia('(max-aspect-ratio: 3/4)');
 const preview=window.parent!==window && new URLSearchParams(location.search).has('preview');
-let panels=[], buttons=new Map(), projects=[], current=0, moving=0, timer;
+let panels=[], buttons=new Map(), projects=[], current=0, leaving=-1, moving=0, timer;
 let wheel, queuedWheel=0, gesture;
 // The editor's IDs stay stable for drafts, published content and old bookmarks.
 // Only the public URL changes. Reserve existing short links before allocating new ones.
@@ -123,7 +123,10 @@ function preloadPanel(panel) {
   loadCover(panel,'high');
   const img=panel.querySelector('img.card-media');
   const start=()=>{
-    if (canPreload() && panels.indexOf(panel)===current+1) prepareVideo(panel)?.pause();
+    const index=panels.indexOf(panel);
+    if (!canPreload()) return;
+    if (index===leaving) prepareVideo(panel)?.play().catch(()=>{});
+    else if (index===current+1) prepareVideo(panel)?.pause();
   };
   // The cover wins the connection first, so a slow card is never black while its film preloads.
   if (!img || (img.complete && img.naturalWidth)) start();
@@ -154,11 +157,11 @@ function media() {
       video.load();
     }
     if (!src) { video.hidden=true; continue; }
-    if (!pauseAll && i===current) {
+    if (!pauseAll && (i===current || i===leaving)) {
       prepareVideo(panel);
       video.hidden=false;
       if (video.paused) video.play().catch(()=>{ if (video.paused) video.hidden=true; });
-      else preloadNext(video);
+      else if (i===current) preloadNext(video);
     } else {
       video.pause();
       if (reduced.matches) video.hidden=true;
@@ -181,6 +184,11 @@ function settled() {
   const step=queuedWheel;
   finish();
   if (step) go(step);
+  else {
+    // The outgoing card is fully out of view now, so it can finally pause.
+    leaving=-1;
+    media();
+  }
 }
 function move(to,animate=true,keyboard=false) {
   const target=Math.max(0,Math.min(to,panels.length-1));
@@ -189,6 +197,7 @@ function move(to,animate=true,keyboard=false) {
   const old=current;
   current=target;
   const transition=animate && !reduced.matches;
+  leaving=transition ? old : -1;
   if (transition) {
     moving=Math.sign(target-old);
     // Only the top sheet travels. The one under it stays still.
