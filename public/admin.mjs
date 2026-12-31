@@ -1,5 +1,6 @@
 import {validate, placements} from './media.mjs';
 
+import {designPage} from '/design.mjs';
 const $=s=>document.querySelector(s);
 const form=$('#project'), edit=$('#edit'), review=$('#review');
 const field=name=>form.elements.namedItem(name);
@@ -49,7 +50,10 @@ function changed() {
     else sessionStorage.removeItem(sessionKey);
   } catch { /* Private browsing may disable storage. The draft still works in memory. */ }
 }
+let refreshDesign;
 function draw(focusId) {
+  refreshDesign ||= designPage(()=>draft,changed);
+  refreshDesign();
   const list=$('#groups');
   list.replaceChildren();
   for (const [place,label] of Object.entries(placements)) {
@@ -193,6 +197,33 @@ function openProject(p) {
   edit.scrollTop=0;
   field('title').focus();
 }
+// Fill the cover from the film's own thumbnail (YouTube and Vimeo).
+async function thumbnail(replace) {
+  const film=$('#film').value.trim(), poster=$('#poster');
+  if (!film || (!replace && poster.value)) return;
+  let found='';
+  const yt=film.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts)\/)([\w-]{11})/);
+  try {
+    if (yt) {
+      const base='https://i.ytimg.com/vi/'+yt[1]+'/';
+      const big=new Image();
+      big.src=base+'maxresdefault.jpg';
+      await big.decode().catch(()=>{});
+      found=big.naturalWidth>120?big.src:base+'hqdefault.jpg';
+    } else if (film.includes('vimeo.com')) {
+      const res=await fetch('https://vimeo.com/api/oembed.json?width=1920&url='+encodeURIComponent(film));
+      found=(await res.json()).thumbnail_url || '';
+    }
+  } catch { /* Reported below. */ }
+  if (film!==$('#film').value.trim()) return;
+  if (found) { poster.value=found; poster.dispatchEvent(new Event('input',{bubbles:true})); crop(); }
+  else $('#feedback').textContent='No thumbnail found for that link. Add a cover image instead.';
+}
+form.addEventListener('change',e=>{if(e.target.id==='film') thumbnail(false);});
+const grab=el('button','Use film thumbnail');
+grab.type='button';
+grab.onclick=()=>thumbnail(true);
+$('#poster').closest('div').append(grab);
 $('#add').onclick=()=>openProject(null);
 $('#cancel').onclick=()=>edit.close();
 edit.oncancel=e=>{if(uploading) e.preventDefault();};

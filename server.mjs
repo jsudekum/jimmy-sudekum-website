@@ -1,3 +1,4 @@
+import {designCSS} from './public/design.mjs';
 import http from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync, createReadStream, createWriteStream, statSync, unlinkSync } from 'node:fs';
@@ -158,7 +159,8 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         // Put the words in the HTML itself so search engines can read them without running scripts.
         const work=content.projects.filter(p=>p.place==='grid')
           .map(p=>'<p>'+escape([p.title,p.agency,p.director,p.description].filter(Boolean).join(', '))+'</p>').join('');
-        let html=template.replace('<!--content-->',()=>data)
+        let html=template.replace('</head>',()=>'<style id="design">'+designCSS(content.style)+'</style></head>')
+          .replace('<!--content-->',()=>data)
           .replace('<h2></h2><p></p>',()=>'<h2>'+escape(content.headline)+'</h2><p>'+escape(content.bio)+'</p>')
           .replace('<div class="grid"></div>',()=>'<div class="grid">'+work+'</div>');
         if (page!=='/') html=html.replace('<title>Jimmy Sudekum | Video','<title>More Work | Jimmy Sudekum, Video')

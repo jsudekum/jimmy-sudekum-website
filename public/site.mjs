@@ -1,3 +1,4 @@
+import {designCSS} from '/design.mjs';
 import {showFilm,hideFilm,isOpen} from './viewer.mjs';
 import {validate} from './media.mjs';
 
@@ -178,6 +179,9 @@ function sync() {
   media();
 }
 function init(data) {
+  let look=document.querySelector('#design');
+  if (!look) document.head.append(look=Object.assign(document.createElement('style'),{id:'design'}));
+  look.textContent=designCSS(data.style);
   projects=data.projects.filter(p=>p.place!=='hidden');
   nameLinks(projects);
   $('.grid').replaceChildren();

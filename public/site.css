@@ -50,27 +50,27 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
   pointer-events:none; overflow-wrap:anywhere; transform:translateY(0); font-family:Bricolage,Arial,sans-serif;
 }
 .below .caption { transform:translateY(-100%); }
-.project-name { text-wrap:balance; text-transform:uppercase; font-weight:200; font-size:clamp(1.95rem,4.28vw,8rem); line-height:1.04; letter-spacing:0; }
-.agency { font-size:clamp(1rem,1.95vw,4rem); font-weight:550; line-height:1.15; }
+.project-name { text-wrap:balance; text-transform:uppercase; font-weight:200; font-size:calc(clamp(1.95rem,4.28vw,8rem) * var(--s-title,1)); line-height:1.04; letter-spacing:0; }
+.agency { font-size:calc(clamp(1rem,1.95vw,4rem) * var(--s-credit,1)); font-weight:550; line-height:1.15; }
 .about { color:white; touch-action:auto; }
 .about-scroll { height:100%; position:relative; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; }
-.more, .back { font-size:clamp(18px,1.67vw,38px); font-weight:650; letter-spacing:-.025em; }
+.more, .back { font-size:calc(clamp(18px,1.67vw,38px) * var(--s-link,1)); font-weight:650; letter-spacing:-.025em; }
 .more { color:var(--accent); position:absolute; top:calc(var(--top) + 4.8%); right:max(3.65vw,var(--right),24px); }
 .more:hover,.email:hover,.back:hover { text-decoration:none; }
 .copy { padding:max(29.8vh,5rem) 0 max(6vh,var(--bottom)); padding-top:max(29.8dvh,5rem); margin-left:max(7.55vw,var(--left)); width:55.1vw; overflow-wrap:anywhere; }
-.copy h2 { font-size:3.6vw; font-weight:300; line-height:1.395; letter-spacing:-.004em; white-space:pre-line; }
-.copy p,.email { font-weight:380; font-size:1.36vw; line-height:1.67; letter-spacing:-.012em; }
+.copy h2 { font-size:calc(3.6vw * var(--s-headline,1)); font-weight:300; line-height:1.395; letter-spacing:-.004em; white-space:pre-line; }
+.copy p,.email { font-weight:380; font-size:calc(1.36vw * var(--s-bio,1)); line-height:1.67; letter-spacing:-.012em; }
 .copy p { white-space:pre-line; margin-top:2.35vw; width:97.7%; }
 .email { display:inline-block; margin-top:1.5em; text-decoration-thickness:1px; }
 #archive { min-height:100vh; padding:calc(var(--top) + 3.6vw) max(4.9vw,var(--right)) calc(6vw + var(--bottom)) max(4.9vw,var(--left)); }
 #archive header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:clamp(32px,4vw,90px); }
-#archive h1 { font-size:clamp(40px,7vw,160px); letter-spacing:-.06em; line-height:1; font-weight:700; }
+#archive h1 { font-size:calc(clamp(40px,7vw,160px) * var(--s-archive,1)); letter-spacing:-.06em; line-height:1; font-weight:700; }
 .back { color:#ac381f; }
 .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(30px,3.5vw,80px) 2vw; }
 .tile { display:block; width:100%; align-self:start; cursor:pointer; }
 .tile-frame { display:block; position:relative; aspect-ratio:16/9; overflow:hidden; background:var(--ink); }
 .tile img { transition:transform .55s cubic-bezier(.19,1,.22,1); }
-.tile strong { display:block; font-size:clamp(20px,2.1vw,50px); font-weight:450; margin-top:.43em; letter-spacing:-.035em; line-height:1.08; overflow-wrap:anywhere; }
+.tile strong { display:block; font-size:calc(clamp(20px,2.1vw,50px) * var(--s-tile,1)); font-weight:450; margin-top:.43em; letter-spacing:-.035em; line-height:1.08; overflow-wrap:anywhere; }
 @media (hover:hover) { .tile:hover img { transform:scale(1.035); } }
 #viewer {
   position:fixed; inset:0; width:100%; height:100vh; height:100dvh; max-height:none; max-width:none;
@@ -101,18 +101,18 @@ dt { font-weight:600; }
 dd { font-weight:300; }
 @media(max-width:1050px) {
   .copy { width:70vw; padding-top:max(26dvh,90px); }
-  .copy h2 { font-size:4.45vw; }
-  .copy p,.email { font-size:clamp(16px,1.8vw,20px); }
+  .copy h2 { font-size:calc(4.45vw * var(--s-headline,1)); }
+  .copy p,.email { font-size:calc(clamp(16px,1.8vw,20px) * var(--s-bio,1)); }
 }
 @media(max-width:700px) {
   .more { right:6vw; }
   .copy { width:87vw; padding-top:max(17dvh,calc(82px + var(--top))); padding-bottom:calc(42px + var(--bottom)); margin-left:6.5vw; }
-  .copy h2 { font-size:clamp(27px,7.7vw,45px); white-space:normal; line-height:1.16; }
+  .copy h2 { font-size:calc(clamp(27px,7.7vw,45px) * var(--s-headline,1)); white-space:normal; line-height:1.16; }
   .copy p { margin-top:1.55rem; width:100%; }
-  .copy p,.email { font-size:clamp(16px,4.12vw,20px); line-height:1.52; }
+  .copy p,.email { font-size:calc(clamp(16px,4.12vw,20px) * var(--s-bio,1)); line-height:1.52; }
   .caption { gap:.45rem; padding:6vw 5.8vw calc(7vw + var(--bottom)); }
-  .project-name { font-size:clamp(28px,8.2vw,44px); font-weight:250; }
-  .agency { font-size:clamp(16px,4.3vw,24px); }
+  .project-name { font-size:calc(clamp(28px,8.2vw,44px) * var(--s-title,1)); font-weight:250; }
+  .agency { font-size:calc(clamp(16px,4.3vw,24px) * var(--s-credit,1)); }
   #archive { padding-top:calc(28px + var(--top)); padding-bottom:calc(46px + var(--bottom)); }
   .grid { grid-template-columns:1fr; }
   #viewer { padding-inline:3.5vw; }
@@ -121,8 +121,8 @@ dd { font-weight:300; }
 }
 @media(max-height:510px) and (orientation:landscape) {
   .copy { padding-top:max(14dvh,64px); padding-bottom:calc(28px + var(--bottom)); width:76vw; }
-  .copy h2 { font-size:clamp(24px,3.6vw,39px); line-height:1.15; }
-  .copy p,.email { font-size:16px; line-height:1.38; }
+  .copy h2 { font-size:calc(clamp(24px,3.6vw,39px) * var(--s-headline,1)); line-height:1.15; }
+  .copy p,.email { font-size:calc(16px * var(--s-bio,1)); line-height:1.38; }
   .copy p { margin-top:16px; }
   .caption { padding-bottom:max(var(--bottom),15px); }
   .cinema { width:min(84vw,133dvh); }
@@ -130,8 +130,8 @@ dd { font-weight:300; }
 }
 @media(max-height:430px) {
   .caption { gap:5px; }
-  .project-name { font-size:min(4vw,9dvh); }
-  .agency { font-size:min(2.4vw,5dvh); }
+  .project-name { font-size:calc(min(4vw,9dvh) * var(--s-title,1)); }
+  .agency { font-size:calc(min(2.4vw,5dvh) * var(--s-credit,1)); }
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important; }
