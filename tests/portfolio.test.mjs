@@ -131,3 +131,20 @@ test('traffic counts people, skips bots and the owner, and stores no addresses',
   assert.deepEqual(report.sources.map(s=>s.name).sort(),['linkedin.com','netflix']);
   assert.ok(!JSON.stringify(report).includes('203.0.113.7'));
 });
+
+test('SEO project pages, sitemap, metadata and old-page redirects',async t=>{
+  const {url,request}=await setup(t);
+  const home=await (await request('/')).text();
+  assert.match(home,/Video Editor for Brands, Commercials &#38; Games/);
+  assert.match(home,/href="\/work\/inside-final-fantasy-vii-rebirth"/);
+  assert.match(home,/ProfilePage/);
+  const project=await (await request('/work/inside-final-fantasy-vii-rebirth')).text();
+  assert.match(project,/Inside FF7 Rebirth \| Edited by Jimmy Sudekum/);
+  assert.match(project,/VideoObject/);
+  assert.match(project,/documentary episodes for Square Enix/);
+  const sitemap=await (await request('/sitemap.xml')).text();
+  assert.match(sitemap,/https:\/\/jimmysudekum\.com\/work\/youngla/);
+  const redirect=await fetch(url+'/riot-games',{redirect:'manual'});
+  assert.equal(redirect.status,301);
+  assert.equal(redirect.headers.get('location'),'/more-work');
+});
