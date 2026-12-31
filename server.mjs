@@ -157,7 +157,9 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       }
       if (read && ['/', '/more-work','/more-work/'].includes(page)) {
         const content={...state.content,projects:state.content.projects.filter(p=>p.place!=='hidden')};
-        const data=JSON.stringify(content).replaceAll('<','\\u003c');
+        // Keep the address out of the page source so simple bots can't copy it. site.mjs decodes it.
+        const {email,...rest}=content;
+        const data=JSON.stringify({...rest,email:'',emailCode:Buffer.from(email).toString('base64')}).replaceAll('<','\\u003c');
         // Put the words in the HTML itself so search engines can read them without running scripts.
         const work=content.projects.filter(p=>p.place==='grid')
           .map(p=>'<p>'+escape([p.title,p.agency,p.director,p.description].filter(Boolean).join(', '))+'</p>').join('');

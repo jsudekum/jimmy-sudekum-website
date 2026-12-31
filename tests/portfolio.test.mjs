@@ -64,6 +64,8 @@ test('publish, conflict check, private draft filtering, restart and recovery',as
   assert.equal((await request('/api/manage','PUT',{version:0,content})).status,200);
   assert.equal((await request('/api/manage','PUT',initial)).status,409);
   const html=await (await request('/')).text();
+  assert.ok(content.email && !html.includes(content.email));
+  assert.equal(atob(/"emailCode":"([^"]*)"/.exec(html)[1]),content.email);
   assert.ok(!html.includes('Invisible entry') && !html.includes('<script>alert('));
   assert.equal((await request('/api/manage','PUT',{version:1,content:{}})).status,400);
   const url=await restart();
