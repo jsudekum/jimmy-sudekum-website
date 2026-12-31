@@ -16,7 +16,7 @@
   <header class="top">
     <div class="wrap">
       <a class="brand" href="/" target="_blank" rel="noopener">Jimmy Sudekum<span>.</span></a>
-      <nav hidden><span id="status" role="status"></span><button id="preview">Preview</button><button class="primary" id="publish" disabled>Publish</button></nav>
+      <nav hidden><span id="status" role="status"></span><button id="trafficOpen">Traffic</button><button id="preview">Preview</button><button class="primary" id="publish" disabled>Publish</button></nav>
     </div>
   </header>
   <main class="wrap">
@@ -64,6 +64,11 @@
         <button class="dark" id="save">Save to draft</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="traffic" aria-labelledby="trafficTitle">
+    <header><h2 id="trafficTitle">Traffic</h2><select aria-label="Time range"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select><button id="trafficClose" class="dark">Close</button></header>
+    <div class="report"></div>
+    <p class="note">Your own visits are left out once you have signed in on that device. Locations are estimates. <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a></p>
   </dialog>
   <dialog id="review" aria-label="Preview">
     <header><strong>Draft preview</strong><button id="endPreview" class="dark">Back to editor</button></header>

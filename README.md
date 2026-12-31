@@ -1,6 +1,6 @@
 # Jimmy Sudekum | Editor
 
-A standalone portfolio and built-in editor. The site runs as a single Node process. There is no build step, hosted CMS account or runtime package installation.
+A standalone portfolio and built-in editor. The site runs as a single Node process. There is no build step or hosted CMS account. `npm install` adds the visitor location databases; the site also runs without them.
 
 ## Open the site
 
@@ -49,6 +49,12 @@ The title, bio, card order and YoungLA credits follow the supplied mockup. The e
 | More Work | [Airtable — Baker Hughes](https://www.jimmysudekum.com/airtable) | Squarespace |
 
 Confirm the selected grid, email, credits and permission to publish the media with the client. Covers, fonts and home previews ship with this project. **Keep the original Squarespace account active until all five linked films have been moved.** If retiring Squarespace, upload the original film files through the editor or use replacement embed links. Review each new link in Preview. No code change is needed.
+
+## Traffic
+
+**Traffic** in the Editor shows visitors, their approximate city and network, where they came from, and recent visits. To tell links apart, add `?ref=name` to one you send, for example `https://jimmysudekum.com/?ref=netflix`.
+
+IP addresses are not stored. Bots and browsers that have signed in to the Editor are not counted. Statistics live in `traffic.jsonl` in the data directory. Locations come from [DB-IP Lite](https://db-ip.com) (CC BY 4.0) and are installed by `npm install`.
 
 ## Hosting notes for the developer
 
