@@ -1,6 +1,6 @@
 // Shared by the editor, publishing endpoint and player. Never accept iframe HTML.
 export function source(raw) {
-  if (/^\/uploads\/[a-z0-9-]+\.(mp4|webm)(\?v=[a-f0-9]{16})?$/i.test(raw)) return {type:'direct', url:raw};
+  if (/^\/(media|uploads)\/[a-z0-9-]+\.(mp4|webm)(\?v=[a-f0-9]{16})?$/i.test(raw)) return {type:'direct', url:raw};
   let url;
   try { url = new URL(raw); } catch { return null; }
   if (url.protocol !== 'https:' || url.username || url.password) return null;
@@ -40,7 +40,7 @@ export function validate(data) {
     ids.add(p.id);
     if (!string(p.title,120) || !p.title.trim() || !string(p.agency,120) || !string(p.director,120)) return 'Check your project name and credits.';
     if (!string(p.film,2048) || !source(p.film)) return p.title+' needs a YouTube, Vimeo, MP4, WebM or HLS link.';
-    if (!string(p.poster,2048) || !(/^\/uploads\/[a-z0-9-]+\.(webp|jpe?g|png|avif)$/i.test(p.poster) ||
+    if (!string(p.poster,2048) || !(/^\/(media|uploads)\/[a-z0-9-]+\.(webp|jpe?g|png|avif)$/i.test(p.poster) ||
          (/^https:\/\//i.test(p.poster) && URL.canParse(p.poster)))) return p.title+' needs a cover image.';
     if (!string(p.loop,2048) || (p.loop && source(p.loop)?.type !== 'direct')) return p.title+' needs a direct MP4 or WebM preview, or leave it empty.';
     for (const [key,max] of [['agencyLabel',40],['directorLabel',40],['description',600]])
