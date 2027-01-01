@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { validate, source } from './public/media.mjs';
 import { enrichContent } from './public/seo.mjs';
 import { createTraffic } from './traffic.mjs';
+import { fetchVideoMetadata } from './metadata.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const load = file => readFileSync(join(root,file),'utf8');
@@ -421,6 +422,11 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       if (page==='/api/traffic' && method==='GET') {
         const days=Number(url.searchParams.get('days'));
         return send(res,200,await traffic.report([1,7,30,90,365].includes(days)?days:30));
+      }
+      if (page==='/api/metadata' && method==='POST') {
+        const {url:videoUrl}=await json(req,4096);
+        try { return send(res,200,await fetchVideoMetadata(videoUrl)); }
+        catch (e) { fail(400,e.message); }
       }
       if (page==='/api/upload' && method==='POST') return send(res,201,{url:await upload(req,folder)});
       if (page==='/api/manage' && ['GET','PUT'].includes(method)) {
