@@ -10,7 +10,7 @@
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
-    "lint": "eslint server.mjs traffic.mjs metadata.mjs backup.mjs public/*.mjs scripts/*.mjs tests/*.mjs",
+    "lint": "eslint server.mjs traffic.mjs metadata.mjs public/*.mjs scripts/*.mjs tests/*.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "validate": "node scripts/validate-site.mjs",
     "format:check": "prettier --check eslint.config.mjs scripts/*.mjs .github/workflows/*.yml .github/dependabot.yml package.json tsconfig.json .htmlvalidate.json .lighthouserc.json",
