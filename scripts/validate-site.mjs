@@ -52,7 +52,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     for (const path of ['/', '/more-work', paths.find((p) => p.startsWith('/work/'))].filter(Boolean)) {
-      await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+      await page.goto(base + path, { waitUntil: 'networkidle' });
       const results = await new AxeBuilder({ page }).analyze();
       for (const violation of results.violations)
         if (['serious', 'critical'].includes(violation.impact))
