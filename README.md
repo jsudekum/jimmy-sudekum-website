@@ -76,6 +76,6 @@ Before launch, check a real iPhone and Android handset on the final HTTPS domain
 
 ## Repeat the checks
 
-Run `npm test` for validation, session, persistence, recovery and upload tests. For the browser tests, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser`. These tests use temporary content and local media. The YouTube iframe is stubbed in this repeatable suite. Browser checks cover ten viewport sizes, wheel and keyboard movement, touch, dialog history, the grid, uploads, reordering, hiding, draft preview, publishing, playback and recovery.
+Run `npm run check` for lint, type/syntax checking, unit/integration tests, HTML validation, internal-link checking, axe accessibility checks, health-endpoint verification, and a data-directory backup/restore test. GitHub Actions runs the same checks plus Chromium/Firefox browser tests and a production dependency audit on pull requests and pushes to `main`. For the browser tests, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser`. These tests use temporary content and local media. The YouTube iframe is stubbed in this repeatable suite. Browser checks cover ten viewport sizes, wheel and keyboard movement, touch, dialog history, the grid, uploads, reordering, hiding, draft preview, publishing, playback and recovery.
 
 The title is live Bricolage Grotesque text. Font and hls.js licenses are in `public/fonts` and `public/vendor`.

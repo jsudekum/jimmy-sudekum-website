@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["server.mjs", "traffic.mjs", "public/*.mjs", "scripts/*.mjs", "tests/*.mjs"],
+  "exclude": ["public/vendor", "node_modules"]
+}

@@ -329,6 +329,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         res.writeHead(301,{Location:'https://'+host.slice(4)+req.url});
         return res.end();
       }
+      if (read && page==='/healthz') return send(res,200,{ok:true,version:state.version},'application/json',req);
       if (read && oldPages[page]) {
         res.writeHead(301,{Location:oldPages[page]});
         return res.end();
@@ -386,7 +387,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       if (!here && !password) fail(403,'Publishing is disabled. Configure ADMIN_PASSWORD on the server.');
       if (!read) {
         let origin;
-        try {origin=new URL(req.headers.origin);} catch {}
+        try {origin=new URL(req.headers.origin);} catch { /* Missing or malformed Origin is rejected below. */ }
         if (!origin || origin.host!==host || !['http:','https:'].includes(origin.protocol) ||
            req.headers['x-portfolio']!=='editor') fail(403,'Open the editor on this site.');
       }
@@ -432,7 +433,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       }
       fail(404,'Not found.');
     } catch (e) {
-      if (!e.status) console.error(e.message);
+      if (!e.status) console.error(JSON.stringify({level:'error',method:req.method,path:new URL(req.url,'http://localhost').pathname,message:e.message}));
       if (!res.headersSent) send(res,e.status || 500,{error:e.status?e.message:'The server could not complete this request.'});
       else res.destroy();
     }
