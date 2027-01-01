@@ -1,3 +1,5 @@
+import {placements,source} from './media.mjs';
+
 // CMS-editable SEO defaults. Existing custom copy always wins; these only fill
 // blank fields (and replace old placeholder/test copy) so content published
 // before these fields existed gains complete metadata on deploy.
@@ -36,31 +38,70 @@ export const seoDefaults = {
   instagram:'https://www.instagram.com/villahouse/', vimeo:'', youtube:'', resume:''
 };
 
-export function enrichContent(input) {
-  const content = structuredClone(input || {});
+const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const text = value => typeof value === 'string' ? value.trim() : '';
+const number = value => typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : NaN;
+// Enrichment generates the metadata fields below, so it also keeps them
+// inside validate()'s limits (media.mjs): an over-long or invalid generated
+// value truncates/falls back here instead of failing validation, which at
+// startup would take the whole site down (the PR #32 seoDescription outage).
+const truncate = (value,max) => value.length <= max ? value
+  : value.slice(0,max-1).replace(/\s+\S*$/,'')+'…';
+const slugWithin = (slug,max=120) => slug.slice(0,max).replace(/-+$/,'') || 'project';
+function calendarDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/.exec(text(value));
+  if (!match) return '';
+  const [year,month,day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year,month-1,day));
+  return date.getUTCFullYear()===year && date.getUTCMonth()===month-1 && date.getUTCDate()===day
+    ? match[0].slice(0,10) : '';
+}
+
+// repair:true is only for already-published content at startup: length/type
+// problems in editorial fields and structural defaults are fixed so a
+// metadata issue cannot 502 the site. Unsafe film/poster URLs are never
+// repaired; validate() still rejects them. Publishing uses the default mode
+// and keeps its errors for headline/bio/email and unsafe or missing media.
+export function enrichContent(input,{repair=false}={}) {
+  const cloned = structuredClone(input || {});
+  const content = record(cloned) ? cloned : {};
   // Headline and bio are editorial copy, not migration targets. Whatever Jimmy
   // saves in the Editor must survive enrichment exactly, including restoring
   // earlier wording. Defaults below only fill metadata fields left blank.
   content.headline ||= '';
   content.bio ||= '';
-  content.seo = {...seoDefaults, ...(content.seo || {})};
+  if (repair) {
+    content.headline = truncate(text(content.headline),250) || 'Jimmy Sudekum. Editor.';
+    content.bio = truncate(text(content.bio),2500);
+    const email = text(content.email);
+    content.email = email.length <= 254 && /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email) ? email : '';
+  }
+  content.seo = {...seoDefaults, ...(record(content.seo) ? content.seo : {})};
   if (content.seo.image==='https://pub-ae5572eda34d4eb6aaef397990930509.r2.dev/cover_nike_ad.png')
     content.seo.image=seoDefaults.image;
-  if (!content.seo.instagram) content.seo.instagram=seoDefaults.instagram;
-  // Design v2: 100% on every size slider is the measured typographic system.
-  if ((content.style?.styleVersion || 0) < 2) {
-    const sizes={titleSize:100,creditSize:100,headlineSize:100,bioSize:100,archiveSize:100,tileSize:100,linkSize:100};
-    const weights={titleWeight:280,creditWeight:480,headlineWeight:300};
-    content.style={...(content.style||{}),...sizes,...weights,styleVersion:2};
-    if (content.style.mobile) content.style.mobile={...content.style.mobile,...sizes,...weights};
+  for (const [name,max] of [['title',160],['description',320],['specialties',600]])
+    content.seo[name] = truncate(text(content.seo[name]) || seoDefaults[name],max);
+  for (const name of ['image','linkedin','instagram','vimeo','youtube','resume']) {
+    const value = text(content.seo[name]);
+    content.seo[name] = value.length <= 2048 && /^https:\/\//i.test(value) ? value : seoDefaults[name];
   }
   for (const [name,value] of Object.entries(content.seo))
     if (typeof value === 'string') content.seo[name] = value.trim();
-  for (const [name,value] of Object.entries(seoDefaults))
-    if (!content.seo[name]) content.seo[name] = value;
+  if (!record(content.style)) content.style = {};
+  if (!record(content.style.mobile)) delete content.style.mobile;
+  // Design v2: 100% on every size slider is the measured typographic system.
+  if ((content.style.styleVersion || 0) < 2) {
+    const sizes={titleSize:100,creditSize:100,headlineSize:100,bioSize:100,archiveSize:100,tileSize:100,linkSize:100};
+    const weights={titleWeight:280,creditWeight:480,headlineWeight:300};
+    content.style={...content.style,...sizes,...weights,styleVersion:2};
+    if (content.style.mobile) content.style.mobile={...content.style.mobile,...sizes,...weights};
+  }
   const used = new Set(['title','bio','film','more-work','admin','api']);
+  const ids = new Set();
   content.projects = Array.isArray(content.projects) ? content.projects : [];
+  if (repair) content.projects = content.projects.filter(record).slice(0,500);
   for (const project of content.projects) {
+    if (!record(project)) continue; // validate() rejects it when publishing.
     const known = projectDefaults[key(project.title)] || {};
     for (const [name,value] of Object.entries(known))
       if (project[name] === undefined || project[name] === '' || project[name] === 0) project[name] = value;
@@ -70,26 +111,61 @@ export function enrichContent(input) {
       'Final Fantasy VII was my favorite game growing up, so shaping these conversations with its creators and voice cast carried was a dream come true for me. I wanted the series to honor both the craft behind the remake and the emotional hold the original still has on people.':'Final Fantasy VII was my favorite game growing up, so shaping these conversations with its creators and voice cast was a dream come true for me. I wanted the series to honor both the craft behind the remake and the emotional hold the original still has on people.'
     };
     if (grammar[project.description]) project.description=grammar[project.description];
-    if (!project.description || /this is only a test/i.test(project.description))
+    if (!text(project.description) || /this is only a test/i.test(project.description))
       project.description = known.description || '';
-    if (typeof project.title==='string') project.title=project.title.replace(/\s*×\s*/g,'×').replace(/\bDoordash\b/g,'DoorDash');
-    if (typeof project.client==='string') project.client=project.client.replace(/\s*×\s*/g,'×').replace(/\bDoordash\b/g,'DoorDash');
-    project.role ||= 'Editor';
-    project.client ||= project.agency || '';
-    project.slug = slugify(project.slug || known.slug || project.title);
-    project.seoTitle ||= project.title + ' | Edited by Jimmy Sudekum';
-    project.seoDescription ||= project.description;
-    if (typeof project.seoDescription==='string' && project.seoDescription.length>360)
+    project.description = truncate(text(project.description),1200);
+    const credit = value => truncate(text(value).replace(/\s*×\s*/g,'×').replace(/\bDoordash\b/g,'DoorDash'),120);
+    if (typeof project.title==='string') project.title=credit(project.title);
+    if (repair && !text(project.title)) project.title='Untitled project';
+    for (const name of ['agency','director'])
+      if (typeof project[name]==='string') project[name]=truncate(text(project[name]),120);
+      else if (repair) project[name]='';
+    project.client = credit(project.client) || known.client || truncate(text(project.agency),120);
+    project.role = truncate(text(project.role),80) || 'Editor';
+    for (const name of ['agencyLabel','directorLabel'])
+      if (project[name] !== undefined) project[name]=truncate(text(project[name]),40);
+    const rawSlug = text(project.slug);
+    project.slug = slugWithin(slugify(/[a-z0-9]/i.test(rawSlug) ? rawSlug : known.slug || text(project.title)));
+    const title = text(project.title) || 'Project';
+    project.seoTitle = truncate(text(project.seoTitle) || title + ' | Edited by Jimmy Sudekum',180);
+    project.seoDescription = text(project.seoDescription) || project.description;
+    if (project.seoDescription.length>360)
       project.seoDescription=project.seoDescription.slice(0,357).replace(/\s+\S*$/,'')+'…';
-    project.alt ||= project.title + ', edited by Jimmy Sudekum';
-    project.year ||= 0; project.duration ||= 0; project.uploadDate ||= '';
-    for (const name of ['title','description','seoTitle','seoDescription','alt','client','agency','director','role'])
-      if (typeof project[name] === 'string') project[name] = project[name].trim();
+    project.alt = truncate(text(project.alt) || title + ', edited by Jimmy Sudekum',240);
+    const year = Math.trunc(number(project.year));
+    project.year = year >= 0 && year <= 2100 ? year : known.year || 0;
+    const duration = number(project.duration);
+    project.duration = Number.isFinite(duration) && duration >= 0 && duration <= 86400
+      ? duration : known.duration || 0;
+    project.uploadDate = calendarDate(project.uploadDate) || known.uploadDate || '';
+    if (repair) {
+      if (!Object.hasOwn(placements,project.place)) project.place='grid';
+      const focus = number(project.focus);
+      project.focus = Number.isFinite(focus) ? Math.min(100,Math.max(0,focus)) : 50;
+      // A broken optional preview loop drops out; film/poster stay strict.
+      for (const name of ['loop','loopPhone'])
+        if (project[name] && (typeof project[name]!=='string' || project[name].length>2048 ||
+            source(project[name])?.type!=='direct')) project[name]='';
+      project.id = text(project.id);
+      if (!/^[a-z0-9-]+$/.test(project.id) || project.id.length>80 || ids.has(project.id)) {
+        const base = slugWithin(project.slug,80);
+        let candidate = base, n = 2;
+        while (ids.has(candidate)) { const suffix='-'+n++; candidate=slugWithin(base,80-suffix.length)+suffix; }
+        project.id = candidate;
+      }
+      ids.add(project.id);
+    }
   }
   // Match the browser's stable duplicate-link allocation, independent of card order.
-  for (const project of [...content.projects].sort((a,b)=>String(a.id).localeCompare(String(b.id),'en'))) {
+  for (const project of content.projects.filter(record)
+      .sort((a,b)=>String(a.id).localeCompare(String(b.id),'en'))) {
     let slug = project.slug;
-    if (used.has(slug)) { let n=2; while (used.has(slug+'-'+n)) n++; slug = slug+'-'+n; }
+    if (used.has(slug)) {
+      let candidate, n = 2;
+      do { const suffix='-'+n++; candidate=slugWithin(slug,120-suffix.length)+suffix; }
+      while (used.has(candidate));
+      slug = candidate;
+    }
     project.slug = slug; used.add(slug);
   }
   return content;
