@@ -10,6 +10,7 @@ import { validate, source } from './public/media.mjs';
 import { enrichContent } from './public/seo.mjs';
 import { createTraffic } from './traffic.mjs';
 import { fetchVideoMetadata } from './metadata.mjs';
+import { streamBackup, restoreBackup } from './backup.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const load = file => readFileSync(join(root,file),'utf8');
@@ -304,9 +305,9 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
     const error=validate(content);
     if (error) fail(400,error);
     for (const p of content.projects) {
-      for (const key of ['film','poster','loop']) {
+      for (const key of ['film','poster','loop','loopPhone']) {
         const url=p[key];
-        if (url.startsWith('/uploads/') && !existsSync(join(dataDir,url))) {
+        if (url?.startsWith('/uploads/') && !existsSync(join(dataDir,url))) {
           fail(400,'Missing file on '+p.title+'. Please upload it again.');
         }
       }
@@ -442,6 +443,16 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         catch (e) { fail(400,e.message); }
       }
       if (page==='/api/upload' && method==='POST') return send(res,201,{url:await upload(req,folder)});
+      if (page==='/api/backup' && method==='GET') return await streamBackup({dataDir,state,res});
+      if (page==='/api/restore' && method==='POST') {
+        if (Number(url.searchParams.get('version'))!==state.version)
+          fail(409,'The site changed in another tab. Reload before restoring.');
+        if (req.headers['content-type']?.split(';')[0]!=='application/zip')
+          fail(415,'Choose a backup ZIP downloaded from this editor.');
+        const content=await restoreBackup({dataDir,req});
+        publish(content);
+        return send(res,200,{version:state.version,content:state.content,canRestore:!!state.previous,login:!!password});
+      }
       if (page==='/api/manage' && ['GET','PUT'].includes(method)) {
         if (method==='PUT') {
           const update=await json(req);

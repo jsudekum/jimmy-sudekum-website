@@ -21,16 +21,19 @@ const projectDefaults = {
   amazon:{slug:'amazon-why-im-here',client:'Amazon',duration:90,description:"I edited this documentary-style Amazon branded film directed by Lacey Uhlemeyer. Warehouse and delivery employees talk about pride, school, family time, aging, and finding work that leaves room for a life."},
   espntjmaxx:{slug:'espn-tj-maxx-aliyah-boston',client:'ESPN × TJ Maxx',year:2024,uploadDate:'2024-05-01',duration:15,description:"I edited this ESPN and TJ Maxx sports fashion commercial featuring Aliyah Boston. Basketball, trophies, locker-room style, and a floral dress, all in service of expressing every part of who she is."},
   airtablebakerhughes:{slug:'airtable-baker-hughes',client:'Airtable',duration:30,description:"I edited this Airtable B2B customer story with Conscious Minds. Baker Hughes employees explain how HR, health and safety, and product teams use Airtable to coordinate a company-wide transformation."},
+  badelta:{slug:'ba-delta',client:'Bon Appétit×Delta',duration:215,description:"Comfort is the hardest thing to serve at 35,000 feet. Emma and Chef Simon walk through a Delta One menu built on recognizable flavors, from harvest salad and soup to slow-braised lamb and sorbet under champagne, while master sommelier Andrea Robinson pairs each course for a palate dulled by altitude. I wanted the conversation to feel as warm and unhurried as the meal itself. This was one of two Delta campaigns I cut, alongside the Architectural Digest piece."},
+  starbucksproteindrop:{slug:'starbucks-protein-drop',client:'Starbucks',description:"A product launch should feel like it belongs to the street before it belongs to a menu board. I cut this around the small, joyful ritual of two friends raising their cups in front of wheat-pasted posters, letting the matcha, sunlight, and “It’s giving Protein” energy carry the announcement. The goal was to make protein feel less like a supplement and more like part of the drink people already love."},
+  mgmfoodwine:{slug:'mgm-food-wine',client:'MGM×Food & Wine',duration:49,description:"Abundance is the point. Fire on the grill, a seafood tower, a tomahawk carved for the table, crisp papad and chutneys: I wanted each cut to feel like another course arriving before you have finished savoring the last. It is a celebration of appetite across cuisines, built from heat, texture, and the hands of the chefs behind it."},
   airtable:{slug:'airtable-baker-hughes',client:'Airtable',duration:30,description:"I edited this Airtable B2B customer story with Conscious Minds. Baker Hughes employees explain how HR, health and safety, and product teams use Airtable to coordinate a company-wide transformation."}
 };
 
 export const seoDefaults = {
   title:'Jimmy Sudekum | Video Editor for Brands, Commercials & Games',
   description:'Jimmy Sudekum is a video editor for commercials, branded films, social campaigns, documentaries, and games, with work for Nike, Amazon, Starbucks, DoorDash, Delta, ESPN, Riot Games, and Square Enix.',
-  image:'https://pub-ae5572eda34d4eb6aaef397990930509.r2.dev/cover_nike_ad.png',
+  image:'https://jimmysudekum.com/social-card.png',
   specialties:'Commercial editing, branded film, social campaigns, documentary editing, game trailers and documentary series, beauty commercials, sports commercials, fashion film',
   linkedin:'https://www.linkedin.com/in/jimmy-sudekum/',
-  instagram:'', vimeo:'', youtube:'', resume:''
+  instagram:'https://www.instagram.com/villahouse/', vimeo:'', youtube:'', resume:''
 };
 
 export function enrichContent(input) {
@@ -41,6 +44,9 @@ export function enrichContent(input) {
   content.headline ||= '';
   content.bio ||= '';
   content.seo = {...seoDefaults, ...(content.seo || {})};
+  if (content.seo.image==='https://pub-ae5572eda34d4eb6aaef397990930509.r2.dev/cover_nike_ad.png')
+    content.seo.image=seoDefaults.image;
+  if (!content.seo.instagram) content.seo.instagram=seoDefaults.instagram;
   // Design v2: 100% on every size slider is the measured typographic system.
   if ((content.style?.styleVersion || 0) < 2) {
     const sizes={titleSize:100,creditSize:100,headlineSize:100,bioSize:100,archiveSize:100,tileSize:100,linkSize:100};
@@ -58,6 +64,12 @@ export function enrichContent(input) {
     const known = projectDefaults[key(project.title)] || {};
     for (const [name,value] of Object.entries(known))
       if (project[name] === undefined || project[name] === '' || project[name] === 0) project[name] = value;
+    const grammar={
+      'The Nike After Dark Tour is all about celebrating the tenacity of women. I wanted to capture the raw intensity of this race, showing women who unapologetically defy their limits, and soaring to a joyful climax.':'The Nike After Dark Tour is all about celebrating the tenacity of women. I wanted to capture the raw intensity of this race, showing women who unapologetically defy their limits, building toward a joyful climax.',
+      "This piece for Condé Nast follows an interior designer through the experience of the Delta One suite, from day to night. Our goal was to convey the luxury and taste of this experience in Delta's subtler details.":'This piece for Condé Nast follows an interior designer through the experience of the Delta One suite, from day to night. Our goal was to convey luxury and taste through Delta’s subtler details.',
+      'Final Fantasy VII was my favorite game growing up, so shaping these conversations with its creators and voice cast carried was a dream come true for me. I wanted the series to honor both the craft behind the remake and the emotional hold the original still has on people.':'Final Fantasy VII was my favorite game growing up, so shaping these conversations with its creators and voice cast was a dream come true for me. I wanted the series to honor both the craft behind the remake and the emotional hold the original still has on people.'
+    };
+    if (grammar[project.description]) project.description=grammar[project.description];
     if (!project.description || /this is only a test/i.test(project.description))
       project.description = known.description || '';
     if (typeof project.title==='string') project.title=project.title.replace(/\s*×\s*/g,'×').replace(/\bDoordash\b/g,'DoorDash');
@@ -67,6 +79,8 @@ export function enrichContent(input) {
     project.slug = slugify(project.slug || known.slug || project.title);
     project.seoTitle ||= project.title + ' | Edited by Jimmy Sudekum';
     project.seoDescription ||= project.description;
+    if (typeof project.seoDescription==='string' && project.seoDescription.length>360)
+      project.seoDescription=project.seoDescription.slice(0,357).replace(/\s+\S*$/,'')+'…';
     project.alt ||= project.title + ', edited by Jimmy Sudekum';
     project.year ||= 0; project.duration ||= 0; project.uploadDate ||= '';
     for (const name of ['title','description','seoTitle','seoDescription','alt','client','agency','director','role'])
