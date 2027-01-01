@@ -120,7 +120,7 @@ function prepareVideo(panel) {
   return video;
 }
 function canPreload() {
-  return !document.hidden && !isOpen() && !deck.hidden && !reduced.matches && !navigator.connection?.saveData;
+  return !document.hidden && !isOpen() && !deck.hidden && !reduced.matches && !/** @type {{connection?:{saveData?:boolean}}} */ (navigator).connection?.saveData;
 }
 function preloadPanel(panel) {
   if (!panel || !canPreload()) return;
@@ -146,7 +146,7 @@ function preloadNext(fromVideo) {
   preloadPanel(panels[index+1]);
 }
 function media() {
-  const pauseAll=document.hidden || isOpen() || deck.hidden || reduced.matches || navigator.connection?.saveData;
+  const pauseAll=document.hidden || isOpen() || deck.hidden || reduced.matches || /** @type {{connection?:{saveData?:boolean}}} */ (navigator).connection?.saveData;
   loadCover(panels[current],'high');
   loadCover(panels[current+1]);
   loadCover(panels[current-1]);
@@ -268,7 +268,7 @@ function sync() {
     img.src=img.dataset.src;
     delete img.dataset.src;
   }
-  document.title=inGrid?'More Work | Jimmy Sudekum, Video Editor':(window.__seoTitle || 'Jimmy Sudekum | Video Editor');
+  document.title=inGrid?'More Work | Jimmy Sudekum, Video Editor':(/** @type {{__seoTitle?:string}} */ (window).__seoTitle || 'Jimmy Sudekum | Video Editor');
   if (!state.film) hideFilm();
   if (!inGrid) {
     const index=panels.findIndex(el=>(el.dataset.id||el.id)===state.slide);
@@ -291,7 +291,7 @@ function init(data) {
   for (const p of projects) card(p);
   panels=Array.from(deck.querySelectorAll('.panel'));
   $('.copy h2').textContent=data.headline;
-  window.__seoTitle=data.seo?.title;
+  /** @type {{__seoTitle?:string}} */ (window).__seoTitle=data.seo?.title;
   $('.copy p').replaceChildren(...String(data.bio || '').split(/\n\s*\n/).flatMap((part,i)=>i?[document.createElement('br'),document.createElement('br'),part]:[part]));
   $('.email').hidden=!data.email;
   $('.email').textContent=data.email;
@@ -329,7 +329,7 @@ function readLink() {
 $('.cover-button').onclick=()=>go(1);
 // Editor. is a hover-only easter egg: directly over the word, the cursor
 // scrubs it like a timeline playhead.
-const editorLetters=[...document.querySelectorAll('.role>span>span')];
+const editorLetters=/** @type {HTMLElement[]} */ ([...document.querySelectorAll('.role>span>span')]);
 const editorRole=document.querySelector('.role');
 let editorFrame;
 function resetEditor() {
@@ -355,7 +355,7 @@ $('#title').addEventListener('pointermove',event=>{
       const center=(box.left+box.width/2-role.left)/role.width;
       const raw=Math.min(1,Math.max(0,(progress-center)*7+.5));
       const scrubbed=raw*raw*(3-2*raw);
-      letter.style.setProperty('--editor-weight',Math.round(520+280*scrubbed));
+      letter.style.setProperty('--editor-weight',String(Math.round(520+280*scrubbed)));
       letter.style.setProperty('--editor-width',(88+30*scrubbed).toFixed(1));
     }
   });
@@ -393,7 +393,7 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();
     move(e.key==='Home'?0:panels.length-1,true,true);
   } else if (e.key==='Enter' || e.key===' ') {
-    if (!e.target.closest('button,a')) {
+    if (!/** @type {Element} */ (e.target).closest('button,a')) {
       e.preventDefault();
       if (current===0) go(1,true);
       else if (panels[current].matches('button')) panels[current].click();
