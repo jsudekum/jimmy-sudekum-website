@@ -87,6 +87,9 @@ export function designPage(getDraft,changed) {
   });
   toggle.type='button'; toggle.textContent='Design'; nav.querySelector('#status').after(toggle);
   toggle.onclick=()=>{
+    const seo=document.querySelector('#seoPage'), seoToggle=document.querySelector('#seoOpen');
+    if (seo) { seo.hidden=true; seo.classList.remove('off'); }
+    if (seoToggle) seoToggle.textContent='SEO';
     page.hidden=!page.hidden;
     for (const el of studio.children) if (el!==page && el.tagName!=='FOOTER') el.classList.toggle('off',!page.hidden);
     toggle.textContent=page.hidden?'Design':'Projects';

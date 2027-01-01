@@ -104,3 +104,8 @@ iframe { display:block; width:100%; height:calc(100% - 64px); border:0; }
 .design input[type=checkbox] { width:24px; min-height:24px; }
 .tabs { display:flex; gap:8px; }
 .tabs [aria-pressed=true] { background:var(--ink); color:var(--paper); }
+
+.advanced { margin-top:22px; border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+.advanced summary { cursor:pointer; font-weight:600; }
+.advanced summary span { color:var(--muted); font-weight:400; }
+#seoPage h1 { margin:3rem 0 .7rem; }
