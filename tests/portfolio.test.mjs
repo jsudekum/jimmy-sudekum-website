@@ -1,7 +1,7 @@
 import { enrichContent } from '../public/seo.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,readFileSync,cpSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,cpSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
@@ -189,6 +189,143 @@ test('enrichContent preserves restored headline and bio copy', () => {
   assert.equal(content.bio,bio);
 });
 
+
+test('generated metadata truncates or falls back inside validation limits', () => {
+  // PR #32 regression: the long BA/Starbucks descriptions copied into
+  // seoDescription must stay within its 360-character limit.
+  const known=enrichContent({...example,projects:[
+    {...example.projects[0],id:'ba',title:'BA×Delta',description:'',seoDescription:''},
+    {...example.projects[0],id:'sb',title:'Starbucks Protein Drop',description:'',seoDescription:''}]});
+  for (const project of known.projects) {
+    assert.ok(project.description.length>360);
+    assert.ok(project.seoDescription.length<=360 && project.seoDescription.endsWith('…'));
+  }
+  assert.equal(validate(known),'');
+
+  const content=structuredClone(example);
+  Object.assign(content.projects[0],{title:'word '.repeat(40),description:'word '.repeat(400),
+    slug:'a-'.repeat(100),seoTitle:'word '.repeat(60),seoDescription:'word '.repeat(200),
+    alt:'word '.repeat(80),client:'word '.repeat(40),role:'word '.repeat(30),
+    agency:'word '.repeat(40),director:'word '.repeat(40),agencyLabel:'word '.repeat(20),
+    directorLabel:42,year:'2026',duration:'47',uploadDate:'2026-02-03T04:05:06Z'});
+  content.projects[1].slug='a'.repeat(120);
+  content.projects[2].slug='a'.repeat(120);
+  content.seo={title:'word '.repeat(60),description:'word '.repeat(100),specialties:'word '.repeat(200),
+    image:'/social-card.png',linkedin:'http://example.com',instagram:'',vimeo:42,
+    youtube:'https://'+'x'.repeat(2100),resume:''};
+  const enriched=enrichContent(content);
+  assert.equal(validate(enriched),'');
+  const first=enriched.projects[0];
+  for (const [name,max] of [['title',120],['description',1200],['slug',120],['seoTitle',180],
+      ['seoDescription',360],['alt',240],['client',120],['role',80],['agency',120],['director',120],
+      ['agencyLabel',40],['directorLabel',40]])
+    assert.ok(first[name].length<=max,name+' within '+max);
+  assert.match(first.slug,/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.equal(first.year,2026);
+  assert.equal(first.duration,47);
+  assert.equal(first.uploadDate,'2026-02-03');
+  assert.equal(enriched.seo.title.length<=160,true);
+  assert.equal(enriched.seo.description.length<=320,true);
+  assert.equal(enriched.seo.specialties.length<=600,true);
+  assert.equal(enriched.seo.image,'https://jimmysudekum.com/social-card.png');
+  assert.equal(enriched.seo.linkedin,'https://www.linkedin.com/in/jimmy-sudekum/');
+  assert.equal(enriched.seo.vimeo,'');
+  assert.equal(enriched.seo.youtube,'');
+  const duplicates=[enriched.projects[1].slug,enriched.projects[2].slug];
+  assert.ok(duplicates.every(slug=>slug.length<=120));
+  assert.equal(new Set(duplicates).size,2);
+  assert.ok(duplicates.some(slug=>slug.endsWith('-2')));
+
+  // Blank/invalid optional metadata regenerates instead of failing.
+  const blank=structuredClone(example);
+  Object.assign(blank.projects[0],{seoTitle:'   ',seoDescription:123,alt:{},client:'  ',role:null,
+    slug:'!!!',year:9999,duration:-5,uploadDate:'2026-02-30'});
+  const filled=enrichContent(blank);
+  assert.equal(validate(filled),'');
+  assert.equal(filled.projects[0].seoTitle,'Inside FF7 Rebirth | Edited by Jimmy Sudekum');
+  assert.equal(filled.projects[0].alt,'Inside FF7 Rebirth, edited by Jimmy Sudekum');
+  assert.equal(filled.projects[0].client,'Square Enix');
+  assert.equal(filled.projects[0].role,'Editor');
+  assert.equal(filled.projects[0].slug,'inside-final-fantasy-vii-rebirth');
+  assert.equal(filled.projects[0].year,2024);
+  assert.equal(filled.projects[0].duration,886);
+  assert.equal(filled.projects[0].uploadDate,'2024-03-01');
+  assert.ok(filled.projects[0].seoDescription.length<=360);
+
+  // Malformed shapes never throw in enrichment; publishing still rejects
+  // them, while startup repair drops the corrupt entry.
+  assert.ok(validate(enrichContent('not content')));
+  const withNull=structuredClone(example);
+  withNull.projects.push(null);
+  assert.ok(validate(enrichContent(withNull)));
+  assert.equal(validate(enrichContent(withNull,{repair:true})),'');
+});
+
+test('startup repairs published metadata instead of crashing; unsafe media still fails', async t => {
+  const dataDir=mkdtempSync(join(tmpdir(),'portfolio-live-'));
+  t.after(()=>rmSync(dataDir,{recursive:true}));
+  const content=enrichContent(example);
+  content.headline='word '.repeat(80);
+  content.bio='word '.repeat(700);
+  content.email='not an email';
+  Object.assign(content.projects[0],{slug:'a'.repeat(200),seoTitle:'word '.repeat(60),
+    seoDescription:'word '.repeat(200),alt:'word '.repeat(80),client:'word '.repeat(40),
+    role:'word '.repeat(30),year:'soon',duration:999999,uploadDate:'Jan 1, 2026',
+    loop:'javascript:alert(1)',focus:'sideways',place:'everywhere'});
+  content.projects[1].id=content.projects[0].id;
+  content.projects.push(null);
+  const previous=structuredClone(content);
+  previous.projects[0].seoDescription='word '.repeat(200);
+  writeFileSync(join(dataDir,'content.json'),JSON.stringify({version:7,content,previous}));
+
+  const app=createPortfolio({dataDir,local:true});
+  app.listen(0,'127.0.0.1');
+  await once(app,'listening');
+  t.after(()=>app.close());
+  const url='http://127.0.0.1:'+app.address().port;
+  const home=await fetch(url+'/');
+  assert.equal(home.status,200);
+  const html=await home.text();
+  assert.ok(!html.includes('javascript:alert') && !html.includes('not an email'));
+  assert.equal((await fetch(url+'/work/'+'a'.repeat(120))).status,200);
+  const sitemap=await (await fetch(url+'/sitemap.xml')).text();
+  assert.ok(sitemap.includes('/work/'+'a'.repeat(120)));
+  assert.equal((await (await fetch(url+'/healthz')).json()).version,7);
+  // Repair happens in memory; the published file is not rewritten.
+  assert.equal(JSON.parse(readFileSync(join(dataDir,'content.json'),'utf8')).content.headline,content.headline);
+
+  const unsafeDir=mkdtempSync(join(tmpdir(),'portfolio-unsafe-'));
+  t.after(()=>rmSync(unsafeDir,{recursive:true}));
+  const unsafe=enrichContent(example);
+  unsafe.projects[0].film='javascript:alert(1)';
+  writeFileSync(join(unsafeDir,'content.json'),JSON.stringify({version:1,content:unsafe,previous:null}));
+  assert.throws(()=>createPortfolio({dataDir:unsafeDir}),/needs a YouTube, Vimeo, MP4, WebM or HLS link/);
+});
+
+test('publishing truncates generated metadata but keeps unsafe and editorial errors', async t => {
+  const {request}=await setup(t,{local:true});
+  const initial=await (await request('/api/manage')).json();
+  const content=structuredClone(initial.content);
+  Object.assign(content.projects[0],{slug:'a'.repeat(200),seoTitle:'word '.repeat(60),
+    seoDescription:'word '.repeat(200),alt:'word '.repeat(80),year:'2026',uploadDate:'not a date'});
+  const published=await request('/api/manage','PUT',{version:0,content});
+  assert.equal(published.status,200);
+  const saved=(await published.json()).content.projects[0];
+  assert.ok(saved.slug.length<=120 && saved.seoTitle.length<=180 &&
+    saved.seoDescription.length<=360 && saved.alt.length<=240);
+  assert.equal(saved.year,2026);
+  assert.equal(saved.uploadDate,'2024-03-01');
+
+  const unsafe=structuredClone(content);
+  unsafe.projects[0].film='javascript:alert(1)';
+  assert.equal((await request('/api/manage','PUT',{version:1,content:unsafe})).status,400);
+  const editorial=structuredClone(content);
+  editorial.headline='word '.repeat(80);
+  assert.equal((await request('/api/manage','PUT',{version:1,content:editorial})).status,400);
+  const corrupt=structuredClone(content);
+  corrupt.projects.push(null);
+  assert.equal((await request('/api/manage','PUT',{version:1,content:corrupt})).status,400);
+});
 
 test('video metadata fills title, credits, description, cover and search fields', async () => {
   const vimeo=metadataFromOEmbed({

@@ -53,7 +53,8 @@ async function check(name) {
   const server=createPortfolio({dataDir:dir,local:true});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
-  const url='http://127.0.0.1:'+server.address().port;
+  const address=server.address();
+  const url='http://127.0.0.1:'+(typeof address==='object' && address ? address.port : 0);
   const options=name==='chromium' && !existsSync(chromium.executablePath()) ? {channel:'chrome'} : {};
   const browser=await clients[name].launch(options);
   const errors=[];
@@ -72,7 +73,7 @@ async function check(name) {
     await p.waitForTimeout(140);
     for (const delta of [88,64,55,32,18,11,8]) await p.mouse.wheel(0,delta);
     await waitSlide('[data-id="inside-ff7-rebirth"]');
-    await p.waitForFunction(()=>document.querySelector('.feature video').currentTime>0);
+    await p.waitForFunction(()=>/** @type {HTMLVideoElement|null} */(document.querySelector('.feature video'))?.currentTime>0);
     await p.keyboard.press('ArrowUp');
     await waitSlide('#title');
     // A reverse tick before the first animation finishes must not disappear.
@@ -150,7 +151,7 @@ async function check(name) {
     observe(mobile);
     await mobile.goto(url);
     await mobile.locator('.cover-button').waitFor();
-    await mobile.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    await mobile.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(undefined)))));
     // Use real Chrome touch input when available and DOM touch events on other engines.
     const cdp=name==='chromium'?await mobile.context().newCDPSession(mobile):null;
     async function swipe(down=false) {
@@ -161,7 +162,7 @@ async function check(name) {
       } else await mobile.evaluate(([from,to])=>{
         const target=document.elementFromPoint(120,from);
         for (const [name,y] of [['touchstart',from],['touchmove',to],['touchend',to]]) {
-          const e=new Event(name,{bubbles:true,cancelable:true});
+          const e=/** @type {any} */(new Event(name,{bubbles:true,cancelable:true}));
           e.changedTouches=[{clientY:y,clientX:120}];
           e.touches=name==='touchend'?[]:e.changedTouches;
           target.dispatchEvent(e);
@@ -187,7 +188,7 @@ async function check(name) {
     await p.fill('[name=title]','Sample reel');
     await p.fill('[name=director]','Sample credit');
     await p.setInputFiles('[data-upload=poster]','public/apple-touch-icon.png');
-    await p.waitForFunction(()=>document.querySelector('#poster').value.startsWith('/uploads/'));
+    await p.waitForFunction(()=>/** @type {HTMLInputElement|null} */(document.querySelector('#poster'))?.value.startsWith('/uploads/'));
     // The current editor uploads covers and takes a link for the film.
     await p.fill('#film','https://example.com/sample.mp4');
     await p.locator('#save').click();
@@ -217,7 +218,7 @@ async function check(name) {
     await live.click('.feature:not([inert])');
     assert.equal(new URL(live.url()).hash,'#film/sample-reel');
     await live.click('.play');
-    await live.waitForFunction(()=>document.querySelector('.screen video')?.currentTime>.05);
+    await live.waitForFunction(()=>/** @type {HTMLVideoElement|null} */(document.querySelector('.screen video'))?.currentTime>.05);
     await live.keyboard.press('Escape');
     await live.locator('dialog[open]').waitFor({state:'detached'});
     assert.equal(await live.locator('.screen video').count(),0);
