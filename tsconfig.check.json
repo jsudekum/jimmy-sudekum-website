@@ -1,0 +1,17 @@
+{
+  // Incremental checkJs ratchet. These leaf core modules pass with real type
+  // checking today; strict/noImplicitAny stay off so no JSDoc annotation sweep
+  // is needed. server.mjs, traffic.mjs and public/design.mjs are not included
+  // yet: they currently surface 3, 5 and 12 errors respectively under these
+  // settings (and anything importing server.mjs, e.g. scripts/validate-site.mjs
+  // and tests/browser.mjs, pulls them in transitively). Fix those, then add
+  // them here; after that, enable noImplicitAny module by module.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "include": ["metadata.mjs", "backup.mjs", "public/seo.mjs", "public/media.mjs"]
+}

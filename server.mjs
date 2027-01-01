@@ -280,10 +280,22 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
   const folder=join(dataDir,'uploads');
   mkdirSync(folder,{recursive:true});
   const path=join(dataDir,'content.json');
+  const seed=()=>JSON.parse(load('portfolio.json'));
   let state=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):
-    {version:0,content:JSON.parse(load('portfolio.json')),previous:null};
-  state.content=enrichContent(state.content);
-  if (state.previous) state.previous=enrichContent(state.previous);
+    {version:0,content:seed(),previous:null};
+  if (!state || typeof state!=='object' || Array.isArray(state))
+    state={version:0,content:seed(),previous:null};
+  if (!Number.isInteger(state.version) || state.version<0) state.version=0;
+  if (!state.content || typeof state.content!=='object' || Array.isArray(state.content))
+    state.content=seed();
+  if (!state.previous || typeof state.previous!=='object' || Array.isArray(state.previous))
+    state.previous=null;
+  // Already-published content must not crash startup over generated-metadata
+  // or length problems (PR #32's seoDescription outage): repair those in
+  // memory, then let validate() still reject unsafe/corrupt media or
+  // structure. The file on disk is left untouched.
+  state.content=enrichContent(state.content,{repair:true});
+  if (state.previous) state.previous=enrichContent(state.previous,{repair:true});
   const issue=validate(state.content);
   if (issue) throw new Error(issue);
   const attempts=new Map();
