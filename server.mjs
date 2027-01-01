@@ -155,7 +155,7 @@ function projectPage(content,project) {
     </article>
     <nav aria-label="More projects">
       ${prev?`<a href="/work/${prev.slug}">← ${escape(prev.title)}</a>`:'<span></span>'}
-      ${next?`<a href="/work/${next.slug}">${escape(next.title)} →</a>`:''}
+      ${next?`<a href="/work/${next.slug}">${escape(next.title)} →</a>`:'<span></span>'}
     </nav>
   </main>`;
   return html.replace(/<body>[\s\S]*<\/body>/,()=>'<body>'+body+'</body>');
