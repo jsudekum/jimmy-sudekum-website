@@ -5,7 +5,7 @@ const node=(tag,text,cls)=>{
   return el;
 };
 export function trafficPage(api) {
-  const dialog=document.querySelector('#traffic'), range=dialog.querySelector('select'), out=dialog.querySelector('.report');
+  const page=document.querySelector('#trafficPage'), range=page.querySelector('select'), out=page.querySelector('.report');
   async function load() {
     out.replaceChildren(node('p','Loading…','note'));
     const asked=range.value;
@@ -42,7 +42,6 @@ export function trafficPage(api) {
     }
     out.replaceChildren(totals,lists,recent);
   }
-  document.querySelector('#trafficOpen').onclick=()=>{dialog.showModal(); load();};
-  document.querySelector('#trafficClose').onclick=()=>dialog.close();
   range.onchange=load;
+  return load;
 }

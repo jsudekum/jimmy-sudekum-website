@@ -56,11 +56,9 @@ input[type=range] { accent-color:var(--accent); margin:0; padding:0; }
 #review { width:100%; height:100%; max-height:100%; border-radius:0; }
 #review header { height:64px; padding:0 3vw; }
 iframe { display:block; width:100%; height:calc(100% - 64px); border:0; }
-#traffic { width:min(1040px,100vw); padding:0 24px 24px; }
-#traffic header { display:flex; gap:12px; align-items:center; position:sticky; top:0; background:var(--paper); padding:16px 0; }
-#traffic h2 { margin:0 auto 0 0; }
-#traffic section { margin-top:24px; min-width:0; }
-#traffic h3 { font-size:18px; margin:0; padding-bottom:8px; border-bottom:1px solid var(--line); }
+#trafficPage section { margin-top:24px; min-width:0; }
+#trafficPage h3 { font-size:18px; margin:0; padding-bottom:8px; border-bottom:1px solid var(--line); }
+#trafficPage .heading select { width:auto; }
 .totals { display:flex; gap:40px; color:var(--muted); }
 .totals strong { display:block; font-size:44px; color:var(--ink); }
 .lists { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:0 28px; }
@@ -87,8 +85,6 @@ iframe { display:block; width:100%; height:calc(100% - 64px); border:0; }
   .framing .note,#media .note { font-size:14px; }
   .pair { gap:8px; }
   #remove,#save { padding:8px; font-size:15px; }
-  #traffic { padding:0 16px 16px; }
-  #traffic h2 { font-size:22px; }
   dialog { width:100vw; max-height:100dvh; border-radius:0; }
 }
 @media(max-width:480px) {
@@ -109,3 +105,6 @@ iframe { display:block; width:100%; height:calc(100% - 64px); border:0; }
 .advanced summary { cursor:pointer; font-weight:600; }
 .advanced summary span { color:var(--muted); font-weight:400; }
 #seoPage h1 { margin:3rem 0 .7rem; }
+
+.page-tab[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--paper); }
+nav { flex-wrap:wrap; justify-content:flex-end; }

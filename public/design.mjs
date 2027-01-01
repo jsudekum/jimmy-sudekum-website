@@ -31,8 +31,8 @@ export function designCSS(style) {
   return rules(style)+(style.mobile?`\n@media ${PHONE}{${rules({...style,...style.mobile})}}`:'');
 }
 export function designPage(getDraft,changed) {
-  const studio=document.querySelector('#studio'), nav=document.querySelector('header nav');
-  const page=document.createElement('section'), toggle=document.createElement('button');
+  const studio=document.querySelector('#studio');
+  const page=document.createElement('section');
   page.className='details design'; page.hidden=true;
   page.innerHTML='<h1>Design</h1><p class="note">Use Preview to see changes, then Publish. Fonts other than Bricolage may look different on non-Apple devices.</p>';
   let phone=false;
@@ -85,15 +85,5 @@ export function designPage(getDraft,changed) {
     frame.style.width=small?'390px':'';
     frame.style.margin=small?'0 auto':'';
   });
-  toggle.type='button'; toggle.textContent='Design'; nav.querySelector('#status').after(toggle);
-  toggle.onclick=()=>{
-    const seo=document.querySelector('#seoPage'), seoToggle=document.querySelector('#seoOpen');
-    if (seo) { seo.hidden=true; seo.classList.remove('off'); }
-    if (seoToggle) seoToggle.textContent='SEO';
-    page.hidden=!page.hidden;
-    for (const el of studio.children) if (el!==page && el.tagName!=='FOOTER') el.classList.toggle('off',!page.hidden);
-    toggle.textContent=page.hidden?'Design':'Projects';
-    refresh();
-  };
-  return refresh;
+  return {refresh,page};
 }
