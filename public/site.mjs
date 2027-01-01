@@ -27,6 +27,7 @@ function nameLinks(projects) {
     used.add(p.slug);
   }
 }
+const displayTitle=title=>title.replace(/\s*×\s*/g,'×').replace(/\bDoordash\b/g,'DoorDash');
 const tag=(name,cls,text)=>{
   const el=document.createElement(name);
   if (cls) el.className=cls;
@@ -39,7 +40,7 @@ function card(p) {
   button.type='button';
   button.dataset.id=p.id;
   button.dataset.slug=p.slug;
-  button.setAttribute('aria-label','Watch '+p.title);
+  button.setAttribute('aria-label','Watch '+displayTitle(p.title)+(p.agency?' '+p.agency:''));
   button.setAttribute('aria-haspopup','dialog');
   button.addEventListener('click',()=>{
     if (moving || isOpen()) return;
@@ -67,7 +68,7 @@ function card(p) {
       button.append(video);
     }
     const label=tag('span','caption');
-    label.append(tag('span','project-name',p.title));
+    label.append(tag('span','project-name',displayTitle(p.title)));
     if (p.agency) label.append(tag('span','agency',p.agency));
     button.append(tag('span','shade'),label);
     if (p.title.length>32 || p.agency.length>50) {
@@ -87,7 +88,9 @@ function card(p) {
     const frame=tag('span','tile-frame');
     img.loading='lazy';
     frame.append(img);
-    button.append(frame,tag('strong','',p.title));
+    button.append(frame,tag('strong','',displayTitle(p.title)));
+    if (p.agency) { const credit=tag('span','tile-agency',p.agency); button.append(credit); }
+    button.removeAttribute('aria-label');
     $('.grid').append(button);
   }
   buttons.set(p.id,button);
