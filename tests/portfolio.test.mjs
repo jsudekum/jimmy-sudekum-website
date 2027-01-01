@@ -45,7 +45,7 @@ test('locked unless explicitly run locally or signed in',async t=>{
   assert.equal((await request('/portfolio.json')).status,404);
 });
 test('authenticated session, same-origin writes and logout',async t=>{
-  const {request}=await setup(t,{password:'test-only'});
+  const {request,restart}=await setup(t,{password:'test-only'});
   assert.equal((await request('/api/manage')).status,401);
   assert.equal((await request('/api/login','POST',{password:'invalid'})).status,401);
   const ok=await request('/api/login','POST',{password:'test-only'});
@@ -53,8 +53,10 @@ test('authenticated session, same-origin writes and logout',async t=>{
   const cookie=ok.headers.get('set-cookie').split(';')[0];
   assert.equal((await request('/api/manage','GET',undefined,{cookie})).status,200);
   assert.equal((await request('/api/manage','PUT',{},{cookie,origin:'https://elsewhere.example'})).status,403);
-  assert.equal((await request('/api/logout','POST',{}, {cookie})).status,200);
-  assert.equal((await request('/api/manage','GET',undefined,{cookie})).status,401);
+  const restarted=await restart();
+  assert.equal((await fetch(restarted+'/api/manage',{headers:{cookie}})).status,200);
+  assert.equal((await fetch(restarted+'/api/logout',{method:'POST',headers:{origin:restarted,'x-portfolio':'editor','content-type':'application/json',cookie},body:'{}'})).status,200);
+  assert.equal((await fetch(restarted+'/api/manage',{headers:{cookie}})).status,401);
 });
 test('publish, conflict check, private draft filtering, restart and recovery',async t=>{
   const {request,restart}=await setup(t,{local:true});
