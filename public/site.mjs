@@ -3,7 +3,7 @@ import {showFilm,hideFilm,isOpen} from './viewer.mjs';
 import {validate} from './media.mjs';
 
 const $=s=>document.querySelector(s);
-const deck=$('#deck'), grid=$('#archive'), bio=$('#bio'), bioScroll=$('.about-scroll');
+const deck=$('#deck'), grid=$('#archive'), bio=$('#bio'), bioScroll=$('.about-scroll'), rail=$('#sequenceRail');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const tall=matchMedia('(max-aspect-ratio: 3/4)');
 const preview=window.parent!==window && new URLSearchParams(location.search).has('preview');
@@ -179,7 +179,7 @@ function finish() {
   clearTimeout(timer);
   moving=0;
   queuedWheel=0;
-  for (const panel of panels) panel.classList.remove('moving');
+  for (const panel of panels) panel.classList.remove('moving','arriving','receding');
 }
 function settled() {
   const step=queuedWheel;
@@ -201,8 +201,9 @@ function move(to,animate=true,keyboard=false) {
   leaving=transition ? old : -1;
   if (transition) {
     moving=Math.sign(target-old);
-    // Only the top sheet travels. The one under it stays still.
-    panels[Math.max(old,target)].classList.add('moving');
+    // The top sheet travels; the sheet beneath recedes to give the cut depth.
+    panels[Math.max(old,target)].classList.add('moving','arriving');
+    panels[Math.min(old,target)].classList.add('receding');
     timer=setTimeout(settled,870);
   }
   if (target===panels.length-1 && old!==target) bioScroll.scrollTop=0;
@@ -219,9 +220,28 @@ function move(to,animate=true,keyboard=false) {
     $('#announcement').textContent=panel.querySelector('.project-name')?.textContent || (target?'About Jimmy Sudekum':'Jimmy Sudekum, Editor');
   }
   $('meta[name="theme-color"]').content=target?'#0b0b0b':'#f3ede2';
+  updateRail();
   media();
 }
 function go(step,keyboard=false) { move(current+step,true,keyboard); }
+function updateRail() {
+  rail.hidden=deck.hidden || isOpen() || !panels.length;
+  for (const [i,button] of [...rail.children].entries())
+    button.setAttribute('aria-current',String(i===current));
+}
+function buildRail() {
+  rail.replaceChildren(...panels.map((panel,i)=>{
+    const button=tag('button');
+    button.type='button';
+    const label=panel.querySelector('.project-name')?.textContent || (panel.id==='bio'?'About':'Title');
+    button.setAttribute('aria-label','Go to '+label);
+    button.append(tag('span'));
+    button.onclick=()=>move(i,true);
+    return button;
+  }));
+  updateRail();
+}
+new MutationObserver(updateRail).observe($('#viewer'),{attributes:true,attributeFilter:['open']});
 
 function sync() {
   const state=history.state || {};
@@ -229,6 +249,7 @@ function sync() {
   const changed=grid.hidden===inGrid;
   grid.hidden=!inGrid;
   deck.hidden=inGrid;
+  updateRail();
   if (inGrid) for (const img of grid.querySelectorAll('img[data-src]')) {
     img.src=img.dataset.src;
     delete img.dataset.src;
@@ -264,6 +285,7 @@ function init(data) {
   $('.more').hidden=!projects.some(p=>p.place==='grid');
   if ($('.more').hidden) $('.grid').append(tag('p','','No projects here yet.'));
   history.scrollRestoration='manual';
+  buildRail();
   readLink();
 }
 function readLink() {

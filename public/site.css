@@ -45,6 +45,21 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .cover-button:focus-visible, .feature:focus-visible { outline:2px solid currentColor; outline-offset:-5px; }
 .panel.below { transform:translateY(100%); }
 .moving, .moving .caption { transition:transform var(--slide); will-change:transform; }
+.panel.arriving { box-shadow:0 -28px 70px rgba(0,0,0,.42); }
+.panel.receding { transform:scale(.965); filter:brightness(.72); transition:transform var(--slide),filter var(--slide); will-change:transform,filter; }
+#sequenceRail { display:none; }
+@media (min-width:900px) and (hover:hover) {
+  #sequenceRail { position:fixed; right:max(28px,var(--right)); top:50%; translate:0 -50%; z-index:20; display:grid; gap:2px; mix-blend-mode:difference; }
+  #sequenceRail[hidden] { display:none; }
+  #sequenceRail button { width:40px; height:18px; display:flex; align-items:center; justify-content:flex-end; }
+  #sequenceRail span { display:block; width:14px; height:2px; background:#fff; opacity:.38; transition:width var(--slide),opacity .35s; }
+  #sequenceRail button:hover span, #sequenceRail button:focus-visible span { width:26px; opacity:.8; }
+  #sequenceRail button[aria-current="true"] span { width:36px; opacity:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .panel.receding { transform:none; filter:none; transition:none; }
+  #sequenceRail span { transition:none; }
+}
 .feature { display:block; color:white; cursor:pointer; }
 .card-media { object-fit:cover; pointer-events:none; }
 .feature .caption { z-index:2; }
