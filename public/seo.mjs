@@ -33,15 +33,13 @@ export const seoDefaults = {
   instagram:'', vimeo:'', youtube:'', resume:''
 };
 
-const oldHeadlines = new Set(['My favorite thing about my work is collaborating with others.','My favorite thing about my work\nis collaborating with others.']);
-const oldBios = new Set(["From producing to composing to sound mixing, I’ve done virtually every crew role. Some people are specialists, but my background has given me the ability to speak the language of the person I’m working with. In an age where the “human” is less and less central to our daily life, this empathy and understanding is what I’m most proud of."]);
-
 export function enrichContent(input) {
   const content = structuredClone(input || {});
-  if (!content.headline || oldHeadlines.has(content.headline.trim()))
-    content.headline = 'Good editing is invisible. Great editing has a pulse.';
-  if (!content.bio || oldBios.has(content.bio.trim()))
-    content.bio = "I’m Jimmy Sudekum, a video editor working across commercials, branded films, social campaigns, documentaries, and games. I’ve cut work for Nike, Amazon, Starbucks, DoorDash, Delta, ESPN, Riot Games, and Square Enix, usually with agencies and directors who need taste, speed, and a calm head when the notes get weird.\n\nI came up through production and sound, so I understand what everyone else is trying to protect. That makes collaboration easier and the work better. My favorite part is still finding the moment nobody knew was there.";
+  // Headline and bio are editorial copy, not migration targets. Whatever Jimmy
+  // saves in the Editor must survive enrichment exactly, including restoring
+  // earlier wording. Defaults below only fill metadata fields left blank.
+  content.headline ||= '';
+  content.bio ||= '';
   content.seo = {...seoDefaults, ...(content.seo || {})};
   for (const [name,value] of Object.entries(content.seo))
     if (typeof value === 'string') content.seo[name] = value.trim();

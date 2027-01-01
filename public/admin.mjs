@@ -196,7 +196,7 @@ function openProject(p) {
   $('#remove').hidden=!p;
   $('#feedback').textContent='';
   form.reset();
-  for (const [key,value] of Object.entries(p || {focus:50,role:'Editor',year:'',duration:''})) {
+  for (const [key,value] of Object.entries(p || {focus:50,role:'Editor',year:''})) {
     if (field(key)) field(key).value=value;
   }
   crop();
@@ -245,7 +245,10 @@ form.onsubmit=event=>{
   if (uploading) return;
   const p=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,v.trim()]));
   p.id=editing?.id || crypto.randomUUID();
-  p.focus=Number(p.focus); p.year=Number(p.year || 0); p.duration=Number(p.duration || 0);
+  p.focus=Number(p.focus); p.year=Number(p.year || 0);
+  // Publish date and duration are generated metadata, not Editor fields.
+  // Preserve existing values when a project is saved.
+  p.uploadDate=editing?.uploadDate || ''; p.duration=editing?.duration || 0;
   const issue=validate({...saved.content,projects:[p]});
   if (issue) { $('#feedback').textContent=issue; return; }
   if (editing && p.place===editing.place) draft.projects[draft.projects.indexOf(editing)]=p;
@@ -282,6 +285,18 @@ $('#logout').onclick=async()=>{
     dirty=false;
     location.reload();
   } catch(e){error(e.message);}
+};
+$('#seoOpen').onclick=()=>{
+  const page=$('#seoPage'), opening=page.hidden;
+  page.hidden=!opening;
+  page.classList.remove('off');
+  for (const el of $('#studio').children)
+    if (el!==page && el.tagName!=='FOOTER') el.classList.toggle('off',opening);
+  const design=document.querySelector('.design');
+  if (design) design.hidden=true;
+  for (const btn of document.querySelectorAll('header nav button'))
+    if (btn.textContent==='Projects' && btn!==$('#seoOpen')) btn.textContent='Design';
+  $('#seoOpen').textContent=opening?'Projects':'SEO';
 };
 $('#preview').onclick=()=>{
   draft=enrichContent(draft);
