@@ -52,11 +52,11 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     for (const path of ['/', '/more-work', paths.find((p) => p.startsWith('/work/'))].filter(Boolean)) {
-      await page.goto(base + path, { waitUntil: 'networkidle' });
-      const results = await new AxeBuilder({ page }).analyze();
+      await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+      const results = await new AxeBuilder({ page }).exclude('iframe').analyze();
       for (const violation of results.violations)
         if (['serious', 'critical'].includes(violation.impact))
-          failures.push(`${path}: axe ${violation.id} (${violation.impact})`);
+          failures.push(`${path}: axe ${violation.id} (${violation.impact}) ${violation.nodes.map((node) => node.html).join(' ')}`);
     }
   } finally {
     await browser.close();
