@@ -85,7 +85,7 @@ export function designPage(getDraft,changed) {
     frame.style.width=small?'390px':'';
     frame.style.margin=small?'0 auto':'';
   });
-  toggle.type='button'; toggle.textContent='Design'; nav.prepend(toggle);
+  toggle.type='button'; toggle.textContent='Design'; nav.querySelector('#status').after(toggle);
   toggle.onclick=()=>{
     page.hidden=!page.hidden;
     for (const el of studio.children) if (el!==page && el.tagName!=='FOOTER') el.classList.toggle('off',!page.hidden);
