@@ -320,40 +320,6 @@ $('#logout').onclick=async()=>{
     location.reload();
   } catch(e){error(e.message);}
 };
-$('#backup').onclick=async()=>{
-  try {
-    $('#status').textContent='Preparing backup…';
-    const response=await fetch('/api/backup',{headers:{'X-Portfolio':'editor'}});
-    if (!response.ok) throw new Error((await response.json().catch(()=>({}))).error || 'Backup failed.');
-    const url=URL.createObjectURL(await response.blob());
-    const link=document.createElement('a');
-    link.href=url;
-    link.download='jimmy-sudekum-site-backup.zip';
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    $('#status').textContent=dirty?'Unpublished changes':'Published';
-  } catch(e){ error(e.message); changed(); }
-};
-$('#restoreBackup').onclick=()=>$('#backupFile').click();
-$('#backupFile').onchange=async()=>{
-  const file=$('#backupFile').files?.[0];
-  $('#backupFile').value='';
-  if (!file) return;
-  if (!confirm('Restore “'+file.name+'”? This replaces the live site and this draft. The current live version becomes the previous version.')) return;
-  $('#studio').inert=$('nav').inert=true;
-  $('#status').textContent='Restoring backup…';
-  try {
-    const response=await fetch('/api/restore?version='+saved.version,{
-      method:'POST',headers:{'X-Portfolio':'editor','Content-Type':'application/zip'},body:file
-    });
-    const data=await response.json().catch(()=>({error:'Restore failed.'}));
-    if (!response.ok) throw new Error(data.error);
-    sessionStorage.removeItem(sessionKey);
-    paint(data);
-    $('#status').textContent='Backup restored';
-  } catch(e){ error(e.message); changed(); }
-  finally { $('#studio').inert=$('nav').inert=false; }
-};
 function showPage(name) {
   const pages={projects:$('#projectsPage'),design:design?.page,seo:$('#seoPage'),traffic:$('#trafficPage')};
   for (const [key,page] of Object.entries(pages)) if (page) page.hidden=key!==name;
