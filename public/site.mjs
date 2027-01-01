@@ -179,7 +179,7 @@ function finish() {
   clearTimeout(timer);
   moving=0;
   queuedWheel=0;
-  for (const panel of panels) panel.classList.remove('moving','arriving','receding');
+  for (const panel of panels) panel.classList.remove('moving','arriving');
 }
 function settled() {
   const step=queuedWheel;
@@ -201,9 +201,8 @@ function move(to,animate=true,keyboard=false) {
   leaving=transition ? old : -1;
   if (transition) {
     moving=Math.sign(target-old);
-    // The top sheet travels; the sheet beneath recedes to give the cut depth.
+    // Only the top sheet travels; its shadow gives the cut depth.
     panels[Math.max(old,target)].classList.add('moving','arriving');
-    panels[Math.min(old,target)].classList.add('receding');
     timer=setTimeout(settled,870);
   }
   if (target===panels.length-1 && old!==target) bioScroll.scrollTop=0;
@@ -225,7 +224,7 @@ function move(to,animate=true,keyboard=false) {
 }
 function go(step,keyboard=false) { move(current+step,true,keyboard); }
 function updateRail() {
-  rail.hidden=deck.hidden || isOpen() || !panels.length;
+  rail.hidden=deck.hidden || isOpen() || !panels.length || current===0;
   for (const [i,button] of [...rail.children].entries())
     button.setAttribute('aria-current',String(i===current));
 }
