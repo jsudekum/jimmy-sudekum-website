@@ -48,7 +48,7 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 #sequenceRail { display:none; }
 @media (min-width:900px) and (hover:hover) {
   #sequenceRail { position:fixed; right:max(28px,var(--right)); top:50%; translate:0 -50%; z-index:20; display:grid; gap:2px; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .5s ease,visibility 0s linear .5s; }
-  #sequenceRail.visible { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .5s ease; }
+  #sequenceRail.visible { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .5s ease .5s; }
   #sequenceRail[hidden] { display:none; }
   #sequenceRail button { width:40px; height:18px; display:flex; align-items:center; justify-content:flex-end; }
   #sequenceRail span { display:block; width:14px; height:2px; background:#fff; opacity:.55; box-shadow:0 0 0 1px rgba(0,0,0,.28),0 1px 8px rgba(0,0,0,.35); transition:width var(--slide),opacity .35s; }
