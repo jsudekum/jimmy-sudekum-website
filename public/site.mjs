@@ -303,8 +303,13 @@ function resetEditor() {
     letter.style.removeProperty('--editor-width');
   }
 }
-editorRole.addEventListener('pointermove',event=>{
+$('#title').addEventListener('pointermove',event=>{
   if (reduced.matches || event.pointerType==='touch') return;
+  const bounds=editorRole.getBoundingClientRect();
+  if (event.clientX<bounds.left || event.clientX>bounds.right || event.clientY<bounds.top || event.clientY>bounds.bottom) {
+    resetEditor();
+    return;
+  }
   cancelAnimationFrame(editorFrame);
   editorFrame=requestAnimationFrame(()=>{
     const role=editorRole.getBoundingClientRect();
@@ -319,7 +324,7 @@ editorRole.addEventListener('pointermove',event=>{
     }
   });
 });
-editorRole.addEventListener('pointerleave',resetEditor);
+$('#title').addEventListener('pointerleave',resetEditor);
 $('.more').onclick=event=>{
   if (event.metaKey || event.ctrlKey || event.shiftKey) return;
   event.preventDefault();
