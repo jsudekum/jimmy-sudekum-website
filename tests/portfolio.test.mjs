@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync,cpSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
@@ -23,7 +23,7 @@ async function setup(t,config={}) {
     return fetch(url+path,{method,headers:{origin:url,'x-portfolio':'editor','content-type':'application/json',...headers},
       body:Buffer.isBuffer(body)?body:JSON.stringify(body)});
   }
-  return {url,request, restart:async()=>{app.close();return run();}};
+  return {url,request,dataDir, restart:async()=>{app.close();return run();}};
 }
 
 test('normalizes embed providers and rejects malformed fields',()=>{
@@ -154,4 +154,24 @@ test('SEO project pages, sitemap, metadata and old-page redirects',async t=>{
   const redirect=await fetch(url+'/riot-games',{redirect:'manual'});
   assert.equal(redirect.status,301);
   assert.equal(redirect.headers.get('location'),'/more-work');
+});
+
+test('health endpoint and data-directory backup restore',async t=>{
+  const {request,dataDir}=await setup(t,{local:true});
+  const health=await request('/healthz');
+  assert.equal(health.status,200);
+  assert.equal((await health.json()).ok,true);
+  const initial=await (await request('/api/manage')).json();
+  const content=structuredClone(initial.content);
+  content.headline='Backup restore check';
+  assert.equal((await request('/api/manage','PUT',{version:initial.version,content})).status,200);
+  const backup=mkdtempSync(join(tmpdir(),'portfolio-backup-'));
+  t.after(()=>rmSync(backup,{recursive:true}));
+  cpSync(dataDir,backup,{recursive:true});
+  const restored=createPortfolio({dataDir:backup,local:true});
+  restored.listen(0,'127.0.0.1');
+  await once(restored,'listening');
+  t.after(()=>restored.close());
+  const page=await (await fetch('http://127.0.0.1:'+restored.address().port+'/')).text();
+  assert.match(page,/Backup restore check/);
 });
