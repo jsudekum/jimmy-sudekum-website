@@ -28,22 +28,24 @@
   <script type="module" src="/site.mjs"></script>
 </head>
 <body>
-  <main id="deck" aria-label="Selected work" aria-describedby="instructions">
+  <main>
+    <div id="deck" aria-describedby="instructions">
     <p id="instructions" class="sr">Scroll, swipe or use the arrow keys to move between projects. Press Enter to open a film.</p>
     <section class="panel intro" id="title">
-      <h1 class="mark" aria-label="Jimmy Sudekum. Editor."><span class="first" aria-hidden="true"><span>JIMMY</span></span><span class="last" aria-hidden="true"><span>SUDEKUM</span></span><span class="role" aria-hidden="true"><span><span>E</span><span>d</span><span>i</span><span>t</span><span>o</span><span>r</span><span>.</span></span></span></h1>
+      <h1 class="mark"><span class="sr">Jimmy Sudekum. Editor.</span><span class="first" aria-hidden="true"><span>JIMMY</span></span><span class="last" aria-hidden="true"><span>SUDEKUM</span></span><span class="role" aria-hidden="true"><span><span>E</span><span>d</span><span>i</span><span>t</span><span>o</span><span>r</span><span>.</span></span></span></h1>
       <button type="button" class="cover-button" aria-label="View selected work"></button>
     </section>
     <section class="panel about below" id="bio" inert>
       <div class="about-scroll">
         <a href="/more-work" class="more">More Work</a>
-        <div class="copy"><h2></h2><p></p><a class="email"></a><div class="client-marquee" aria-label="Selected clients"><div class="client-track"><div class="client-group"><img class="logo-amazon" src="/logos/amazon.svg" alt="Amazon" loading="lazy" decoding="async"><img class="logo-starbucks" src="/logos/starbucks.svg" alt="Starbucks" loading="lazy" decoding="async"><img class="logo-doordash" src="/logos/doordash.svg" alt="DoorDash" loading="lazy" decoding="async"><img class="logo-delta" src="/logos/delta.svg" alt="Delta" loading="lazy" decoding="async"><img class="logo-nike" src="/logos/nike.svg" alt="Nike" loading="lazy" decoding="async"><img class="logo-espn" src="/logos/espn.svg" alt="ESPN" loading="lazy" decoding="async"><img class="logo-riot-games" src="/logos/riot-games.svg" alt="Riot Games" loading="lazy" decoding="async"><img class="logo-square-enix" src="/logos/square-enix.svg" alt="Square Enix" loading="lazy" decoding="async"><img class="logo-yahoo" src="/logos/yahoo.svg" alt="Yahoo" loading="lazy" decoding="async"></div><div class="client-group" aria-hidden="true"><img class="logo-amazon" src="/logos/amazon.svg" alt="" loading="lazy" decoding="async"><img class="logo-starbucks" src="/logos/starbucks.svg" alt="" loading="lazy" decoding="async"><img class="logo-doordash" src="/logos/doordash.svg" alt="" loading="lazy" decoding="async"><img class="logo-delta" src="/logos/delta.svg" alt="" loading="lazy" decoding="async"><img class="logo-nike" src="/logos/nike.svg" alt="" loading="lazy" decoding="async"><img class="logo-espn" src="/logos/espn.svg" alt="" loading="lazy" decoding="async"><img class="logo-riot-games" src="/logos/riot-games.svg" alt="" loading="lazy" decoding="async"><img class="logo-square-enix" src="/logos/square-enix.svg" alt="" loading="lazy" decoding="async"><img class="logo-yahoo" src="/logos/yahoo.svg" alt="" loading="lazy" decoding="async"></div></div></div></div></div>
+        <div class="copy"><h2></h2><p></p><a class="email"></a><div class="client-marquee" role="group" aria-label="Selected clients"><div class="client-track"><div class="client-group"><img class="logo-amazon" src="/logos/amazon.svg" width="603" height="182" alt="Amazon" loading="lazy" decoding="async"><img class="logo-starbucks" src="/logos/starbucks.svg" width="24" height="24" alt="Starbucks" loading="lazy" decoding="async"><img class="logo-doordash" src="/logos/doordash.svg" width="24" height="24" alt="DoorDash" loading="lazy" decoding="async"><img class="logo-delta" src="/logos/delta.svg" width="1000" height="154" alt="Delta" loading="lazy" decoding="async"><img class="logo-nike" src="/logos/nike.svg" width="24" height="24" alt="Nike" loading="lazy" decoding="async"><img class="logo-espn" src="/logos/espn.svg" width="554" height="137" alt="ESPN" loading="lazy" decoding="async"><img class="logo-riot-games" src="/logos/riot-games.svg" width="1000" height="445" alt="Riot Games" loading="lazy" decoding="async"><img class="logo-square-enix" src="/logos/square-enix.svg" width="322" height="34" alt="Square Enix" loading="lazy" decoding="async"><img class="logo-yahoo" src="/logos/yahoo.svg" width="1000" height="277" alt="Yahoo" loading="lazy" decoding="async"></div><div class="client-group" aria-hidden="true"><img class="logo-amazon" src="/logos/amazon.svg" width="603" height="182" alt="" loading="lazy" decoding="async"><img class="logo-starbucks" src="/logos/starbucks.svg" width="24" height="24" alt="" loading="lazy" decoding="async"><img class="logo-doordash" src="/logos/doordash.svg" width="24" height="24" alt="" loading="lazy" decoding="async"><img class="logo-delta" src="/logos/delta.svg" width="1000" height="154" alt="" loading="lazy" decoding="async"><img class="logo-nike" src="/logos/nike.svg" width="24" height="24" alt="" loading="lazy" decoding="async"><img class="logo-espn" src="/logos/espn.svg" width="554" height="137" alt="" loading="lazy" decoding="async"><img class="logo-riot-games" src="/logos/riot-games.svg" width="1000" height="445" alt="" loading="lazy" decoding="async"><img class="logo-square-enix" src="/logos/square-enix.svg" width="322" height="34" alt="" loading="lazy" decoding="async"><img class="logo-yahoo" src="/logos/yahoo.svg" width="1000" height="277" alt="" loading="lazy" decoding="async"></div></div></div></div>
       </div>
     </section>
-  </main>
-  <main id="archive" aria-label="More Work" hidden>
-    <header><h1>More Work</h1><a href="/#bio" class="back">Back</a></header>
-    <div class="grid"></div>
+    </div>
+    <section id="archive" aria-labelledby="archive-title" hidden>
+      <header><h2 id="archive-title">More Work</h2><a href="/#bio" class="back">Back</a></header>
+      <div class="grid"></div>
+    </section>
   </main>
   <dialog id="viewer" tabindex="-1" aria-labelledby="movie-title" aria-describedby="dismiss">
     <h2 id="movie-title" class="sr">Film</h2>
