@@ -291,8 +291,10 @@ function readLink() {
 }
 
 $('.cover-button').onclick=()=>go(1);
-// Editor. responds to the cursor letter by letter through Bricolage's weight and width axes.
+// Editor. is a hover-only easter egg: directly over the word, the cursor
+// scrubs it like a timeline playhead.
 const editorLetters=[...document.querySelectorAll('.role>span>span')];
+const editorRole=document.querySelector('.role');
 let editorFrame;
 function resetEditor() {
   cancelAnimationFrame(editorFrame);
@@ -301,20 +303,23 @@ function resetEditor() {
     letter.style.removeProperty('--editor-width');
   }
 }
-$('#title').addEventListener('pointermove',event=>{
+editorRole.addEventListener('pointermove',event=>{
   if (reduced.matches || event.pointerType==='touch') return;
   cancelAnimationFrame(editorFrame);
   editorFrame=requestAnimationFrame(()=>{
+    const role=editorRole.getBoundingClientRect();
+    const progress=Math.min(1,Math.max(0,(event.clientX-role.left)/role.width));
     for (const letter of editorLetters) {
       const box=letter.getBoundingClientRect();
-      const distance=Math.hypot(event.clientX-(box.left+box.width/2),event.clientY-(box.top+box.height/2));
-      const influence=Math.max(0,1-distance/300)**2;
-      letter.style.setProperty('--editor-weight',Math.round(660+140*influence));
-      letter.style.setProperty('--editor-width',(94+24*influence).toFixed(1));
+      const center=(box.left+box.width/2-role.left)/role.width;
+      const raw=Math.min(1,Math.max(0,(progress-center)*7+.5));
+      const scrubbed=raw*raw*(3-2*raw);
+      letter.style.setProperty('--editor-weight',Math.round(520+280*scrubbed));
+      letter.style.setProperty('--editor-width',(88+30*scrubbed).toFixed(1));
     }
   });
 });
-$('#title').addEventListener('pointerleave',resetEditor);
+editorRole.addEventListener('pointerleave',resetEditor);
 $('.more').onclick=event=>{
   if (event.metaKey || event.ctrlKey || event.shiftKey) return;
   event.preventDefault();

@@ -31,7 +31,7 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .first>span { left:calc(var(--u)*-4); top:calc(var(--u)*-52); font-size:calc(var(--u)*310); letter-spacing:calc(var(--u)*-13); }
 .last>span { left:calc(var(--u)*-12); top:calc(var(--u)*-47); font-size:calc(var(--u)*310); letter-spacing:calc(var(--u)*-13); }
 .role>span { left:calc(var(--u)*-6); top:calc(var(--u)*-7); font-size:calc(var(--u)*92); letter-spacing:calc(var(--u)*-1.5); }
-.role>span>span { display:inline-block; transform-origin:center; font-variation-settings:"opsz" 16,"wght" var(--editor-weight,715),"wdth" var(--editor-width,100); transition:font-variation-settings .18s ease-out; animation:letter .28s cubic-bezier(.16,.83,.29,1.16) both; animation-delay:.95s; }
+.role>span>span { display:inline-block; transform-origin:center; font-variation-settings:"opsz" 16,"wght" var(--editor-weight,715),"wdth" var(--editor-width,100); transition:font-variation-settings .08s linear; animation:letter .28s cubic-bezier(.16,.83,.29,1.16) both; animation-delay:.95s; }
 .role>span>span:nth-child(2){animation-delay:1.02s}
 .role>span>span:nth-child(3){animation-delay:1.09s}
 .role>span>span:nth-child(4){animation-delay:1.16s}
