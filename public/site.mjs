@@ -48,7 +48,7 @@ function card(p) {
     sync();
   });
   const img=tag('img','card-media');
-  img.alt=p.alt || '';
+  img.alt=''; // The button name/caption already names the project; avoid duplicate announcements.
   img.decoding='async';
   img.dataset.src=p.poster;
   img.style.objectPosition=p.focus+'% 50%';
@@ -218,8 +218,8 @@ function move(to,animate=true,keyboard=false) {
     panel.inert=i!==target;
   }
   const panel=panels[target];
-  // Arrow keys move without selecting anything. Enter still opens the current film, and Tab still highlights.
-  if (keyboard) document.activeElement?.blur();
+  // Keep keyboard focus on the panel that is now current instead of dropping it to <body>.
+  if (keyboard) (panel.matches('button')?panel:panel.querySelector('.cover-button,.more'))?.focus({preventScroll:true});
   if (animate) {
     const slide=panel.dataset.id || panel.id;
     history.replaceState({slide},'',slide==='title'?'/':'/#'+(panel.dataset.slug || slide));
@@ -237,8 +237,10 @@ function updateRail() {
   const paper=!grid.hidden || (current===0 && !isOpen());
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',paper?'#f3ede2':'#0b0b0b');
   document.documentElement.style.background=paper?'#f3ede2':'#0b0b0b';
-  for (const [i,button] of [...rail.children].entries())
-    button.setAttribute('aria-current',String(i===current));
+  for (const [i,button] of [...rail.children].entries()) {
+    if (i===current) button.setAttribute('aria-current','true');
+    else button.removeAttribute('aria-current');
+  }
 }
 function buildRail() {
   rail.replaceChildren(...panels.map((panel,i)=>{
