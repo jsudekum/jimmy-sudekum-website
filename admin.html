@@ -18,7 +18,7 @@
   <header class="top">
     <div class="wrap">
       <a class="brand" href="/" target="_blank" rel="noopener">Jimmy Sudekum<span>.</span></a>
-      <nav hidden><span id="status" role="status"></span><button id="trafficOpen">Traffic</button><button id="preview">Preview</button><button class="primary" id="publish" disabled>Publish</button></nav>
+      <nav hidden><span id="status" role="status"></span><button id="seoOpen" type="button">SEO</button><button id="trafficOpen">Traffic</button><button id="preview">Preview</button><button class="primary" id="publish" disabled>Publish</button></nav>
     </div>
   </header>
   <main class="wrap">
@@ -38,9 +38,9 @@
         <label>Bio<textarea id="bioText" maxlength="2500" rows="5"></textarea></label>
         <label>Email<input id="email" type="email" maxlength="254" autocomplete="email"></label>
       </section>
-      <section class="details">
-        <h2>Search &amp; social</h2>
-        <p class="note">These fields control Google results, social previews, profile data, project pages, and the sitemap.</p>
+      <section class="details" id="seoPage" hidden>
+        <h1>SEO</h1>
+        <p class="note">These fields control Google results, social previews, profile data, project pages, and the sitemap. Blank project search fields are generated automatically.</p>
         <label>Search title<input id="seoTitle" maxlength="160"></label>
         <label>Search description<textarea id="seoDescription" maxlength="320" rows="3"></textarea></label>
         <label>Social share image URL<input id="seoImage" maxlength="2048" inputmode="url"></label>
@@ -67,6 +67,9 @@
         <label>Name<input name="director" maxlength="120" placeholder="Optional"></label>
       </div>
       <label>Description<textarea name="description" maxlength="1200" rows="4" placeholder="Shown under the film and on its project page"></textarea></label>
+      <details class="advanced">
+        <summary>Search details <span>(optional)</span></summary>
+        <p class="note">Leave these blank unless you want to override the generated search and credit metadata.</p>
       <div class="pair">
         <label>Client<input name="client" maxlength="120"></label>
         <label>Your role<input name="role" maxlength="80" placeholder="Editor"></label>
@@ -78,10 +81,7 @@
       <label>Search title<input name="seoTitle" maxlength="180"></label>
       <label>Search description<textarea name="seoDescription" maxlength="360" rows="3"></textarea></label>
       <label>Cover alt text<input name="alt" maxlength="240"></label>
-      <div class="pair">
-        <label>Video publish date<input name="uploadDate" type="date"></label>
-        <label>Duration in seconds<input name="duration" type="number" min="0" max="86400" step="1"></label>
-      </div>
+      </details>
       <label>Show in<select name="place"><option value="home">Home</option><option value="grid">More Work</option><option value="hidden">Hidden</option></select></label>
       <div id="media"></div>
       <div class="framing" hidden>
