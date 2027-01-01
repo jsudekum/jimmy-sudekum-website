@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,8 +9,10 @@ import { createPortfolio } from '../server.mjs';
 
 const dataDir = mkdtempSync(join(tmpdir(), 'portfolio-validate-'));
 const server = createPortfolio({ dataDir, local: true, lookup: async () => null });
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const base = `http://127.0.0.1:${server.address().port}`;
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const address = server.address();
+const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
 const failures = [];
 
 try {
@@ -49,14 +52,34 @@ try {
 
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-    const page = await context.newPage();
-    for (const path of ['/', '/more-work', paths.find((p) => p.startsWith('/work/'))].filter(Boolean)) {
-      await page.goto(base + path, { waitUntil: 'domcontentloaded' });
-      const results = await new AxeBuilder({ page }).exclude('iframe').analyze();
-      for (const violation of results.violations)
-        if (['serious', 'critical'].includes(violation.impact))
-          failures.push(`${path}: axe ${violation.id} (${violation.impact}) ${violation.nodes.map((node) => node.html).join(' ')}`);
+    // Same selected pages at desktop and phone sizes. Reduced motion keeps
+    // panel transitions from making axe results timing-dependent.
+    /** @type {{ name: string, options: import('playwright').BrowserContextOptions }[]} */
+    const viewports = [
+      { name: 'desktop', options: { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' } },
+      {
+        name: 'mobile',
+        options: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' },
+      },
+    ];
+    const axePaths = ['/', '/more-work', paths.find((p) => p.startsWith('/work/'))].filter(Boolean);
+    for (const { name, options } of viewports) {
+      const context = await browser.newContext(options);
+      try {
+        const page = await context.newPage();
+        for (const path of axePaths) {
+          await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+          await page.waitForTimeout(300);
+          const results = await new AxeBuilder({ page }).exclude('iframe').analyze();
+          for (const violation of results.violations)
+            if (['serious', 'critical'].includes(violation.impact))
+              failures.push(
+                `${path} [${name}]: axe ${violation.id} (${violation.impact}) ${violation.nodes.map((node) => node.html).join(' ')}`,
+              );
+        }
+      } finally {
+        await context.close();
+      }
     }
   } finally {
     await browser.close();
@@ -66,7 +89,9 @@ try {
     console.error(failures.join('\n'));
     process.exitCode = 1;
   } else {
-    console.log(`Validated ${paths.length} pages, ${internal.size} internal links, health endpoint, and axe checks.`);
+    console.log(
+      `Validated ${paths.length} pages, ${internal.size} internal links, health endpoint, and desktop/mobile axe checks.`,
+    );
   }
 } finally {
   await new Promise((resolve) => server.close(resolve));
