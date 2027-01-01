@@ -45,13 +45,13 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .cover-button:focus-visible, .feature:focus-visible { outline:2px solid currentColor; outline-offset:-5px; }
 .panel.below { transform:translateY(100%); }
 .moving, .moving .caption { transition:transform var(--slide); will-change:transform; }
-.panel.arriving { box-shadow:0 -18px 48px rgba(0,0,0,.38); }
 #sequenceRail { display:none; }
 @media (min-width:900px) and (hover:hover) {
-  #sequenceRail { position:fixed; right:max(28px,var(--right)); top:50%; translate:0 -50%; z-index:20; display:grid; gap:2px; mix-blend-mode:difference; }
+  #sequenceRail { position:fixed; right:max(28px,var(--right)); top:50%; translate:0 -50%; z-index:20; display:grid; gap:2px; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .5s ease,visibility 0s linear .5s; }
+  #sequenceRail.visible { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .5s ease; }
   #sequenceRail[hidden] { display:none; }
   #sequenceRail button { width:40px; height:18px; display:flex; align-items:center; justify-content:flex-end; }
-  #sequenceRail span { display:block; width:14px; height:2px; background:#fff; opacity:.38; transition:width var(--slide),opacity .35s; }
+  #sequenceRail span { display:block; width:14px; height:2px; background:#fff; opacity:.55; box-shadow:0 0 0 1px rgba(0,0,0,.28),0 1px 8px rgba(0,0,0,.35); transition:width var(--slide),opacity .35s; }
   #sequenceRail button:hover span, #sequenceRail button:focus-visible span { width:26px; opacity:.8; }
   #sequenceRail button[aria-current="true"] span { width:36px; opacity:1; }
 }

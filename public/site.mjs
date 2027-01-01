@@ -8,7 +8,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const tall=matchMedia('(max-aspect-ratio: 3/4)');
 const preview=window.parent!==window && new URLSearchParams(location.search).has('preview');
 let panels=[], buttons=new Map(), projects=[], current=0, leaving=-1, moving=0, timer;
-let wheel, queuedWheel=0, gesture;
+let wheel, queuedWheel=0, gesture, jumpPanels=[];
 // The editor's IDs stay stable for drafts, published content and old bookmarks.
 // Only the public URL changes. Reserve existing short links before allocating new ones.
 function nameLinks(projects) {
@@ -179,7 +179,9 @@ function finish() {
   clearTimeout(timer);
   moving=0;
   queuedWheel=0;
-  for (const panel of panels) panel.classList.remove('moving','arriving');
+  for (const panel of panels) panel.classList.remove('moving');
+  for (const i of jumpPanels) panels[i].classList.toggle('below',i>current);
+  jumpPanels=[];
 }
 function settled() {
   const step=queuedWheel;
@@ -201,13 +203,15 @@ function move(to,animate=true,keyboard=false) {
   leaving=transition ? old : -1;
   if (transition) {
     moving=Math.sign(target-old);
-    // Only the top sheet travels; its shadow gives the cut depth.
-    panels[Math.max(old,target)].classList.add('moving','arriving');
+    // Only the top sheet travels. On a jump, intermediate sheets stay below
+    // until it lands, so the current frame slides straight to the target.
+    panels[Math.max(old,target)].classList.add('moving');
+    jumpPanels=panels.map((_,i)=>i).filter(i=>i>Math.min(old,target) && i<Math.max(old,target));
     timer=setTimeout(settled,870);
   }
   if (target===panels.length-1 && old!==target) bioScroll.scrollTop=0;
   for (const [i,panel] of panels.entries()) {
-    panel.classList.toggle('below',i>target);
+    panel.classList.toggle('below',jumpPanels.includes(i) || i>target);
     panel.inert=i!==target;
   }
   const panel=panels[target];
@@ -224,7 +228,7 @@ function move(to,animate=true,keyboard=false) {
 }
 function go(step,keyboard=false) { move(current+step,true,keyboard); }
 function updateRail() {
-  rail.hidden=deck.hidden || isOpen() || !panels.length || current===0;
+  rail.classList.toggle('visible',!deck.hidden && !isOpen() && panels.length>0 && current>0);
   for (const [i,button] of [...rail.children].entries())
     button.setAttribute('aria-current',String(i===current));
 }
@@ -238,6 +242,7 @@ function buildRail() {
     button.onclick=()=>move(i,true);
     return button;
   }));
+  rail.hidden=false;
   updateRail();
 }
 new MutationObserver(updateRail).observe($('#viewer'),{attributes:true,attributeFilter:['open']});
