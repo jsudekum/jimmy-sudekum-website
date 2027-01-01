@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {once} from 'node:events';
 import {createPortfolio} from '../server.mjs';
 import {source,validate} from '../public/media.mjs';
+import {fetchVideoMetadata,metadataFromHTML,metadataFromOEmbed} from '../metadata.mjs';
 
 const example=JSON.parse(readFileSync(new URL('../portfolio.json',import.meta.url)));
 async function setup(t,config={}) {
@@ -184,4 +185,31 @@ test('enrichContent preserves restored headline and bio copy', () => {
   const content=enrichContent({headline,bio,projects:[]});
   assert.equal(content.headline,headline);
   assert.equal(content.bio,bio);
+});
+
+
+test('video metadata fills title, credits, description, cover and search fields', async () => {
+  const vimeo=metadataFromOEmbed({
+    title:'Brand Film',description:'Agency: Example Agency\nDirector: Jane Doe\nA short film.',
+    thumbnail_url:'https://example.com/cover.jpg',author_name:'Example Studio',
+    upload_date:'2026-02-03 04:05:06',duration:47
+  },'https://vimeo.com/123');
+  assert.equal(vimeo.title,'Brand Film');
+  assert.equal(vimeo.agency,'Example Agency');
+  assert.equal(vimeo.director,'Jane Doe');
+  assert.equal(vimeo.poster,'https://example.com/cover.jpg');
+  assert.equal(vimeo.year,2026);
+  assert.equal(vimeo.duration,47);
+
+  const generic=metadataFromHTML(`<meta property="og:title" content="Generic &amp; Film">
+    <meta property="og:description" content="Client: Acme. A generic description.">
+    <meta property="og:image" content="https://example.com/generic.jpg">
+    <script type="application/ld+json">{"@type":"VideoObject","uploadDate":"2025-01-02","duration":"PT1M30S"}</script>`,
+    'https://example.com/watch');
+  assert.equal(generic.title,'Generic & Film');
+  assert.equal(generic.client,'Acme');
+  assert.equal(generic.duration,90);
+
+  await assert.rejects(fetchVideoMetadata('https://127.0.0.1/video'),/cannot be read/);
+  await assert.rejects(fetchVideoMetadata('https://localhost/video'),/cannot be read/);
 });
