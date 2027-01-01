@@ -285,7 +285,19 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
   if (state.previous) state.previous=enrichContent(state.previous);
   const issue=validate(state.content);
   if (issue) throw new Error(issue);
-  const sessions=new Map(), attempts=new Map();
+  const attempts=new Map();
+  const sessionPath=join(dataDir,'sessions.json');
+  const sessionHash=token=>createHash('sha256').update(String(token)).digest('hex');
+  let sessions=new Map();
+  try {
+    const saved=JSON.parse(readFileSync(sessionPath,'utf8'));
+    sessions=new Map(Object.entries(saved).filter(([,end])=>end>Date.now()));
+  } catch { /* First run or unreadable session file: start signed out. */ }
+  function saveSessions() {
+    for (const [key,end] of sessions) if (end<Date.now()) sessions.delete(key);
+    writeFileSync(sessionPath+'.tmp',JSON.stringify(Object.fromEntries(sessions)),{mode:0o600,flush:true});
+    renameSync(sessionPath+'.tmp',sessionPath);
+  }
   const traffic=createTraffic(dataDir,{lookup});
   function publish(input) {
     const content=enrichContent(input);
@@ -315,7 +327,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       const here=local && localHosts.includes(new URL('http://'+host).hostname)
         && !req.headers.forwarded && !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'];
       const token = /(?:^|; *)studio=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
-      const loggedIn=(!password && here) || sessions.get(token)>Date.now();
+      const loggedIn=(!password && here) || sessions.get(sessionHash(token))>Date.now();
       if (req.headers['x-forwarded-proto']==='https' || req.socket.encrypted)
         res.setHeader('Strict-Transport-Security','max-age=31536000');
       res.setHeader('X-Content-Type-Options','nosniff');
@@ -405,9 +417,9 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
           fail(401,'That password did not match.');
         }
         attempts.delete(ip);
-        for (const [key,end] of sessions) if (end<Date.now()) sessions.delete(key);
         const key=id();
-        sessions.set(key,Date.now()+43200000);
+        sessions.set(sessionHash(key),Date.now()+43200000);
+        saveSessions();
         // The second cookie keeps your own visits out of the statistics.
         res.setHeader('Set-Cookie',['studio='+key+cookie+'; Max-Age=43200',
           'owner=1; Path=/; SameSite=Lax; HttpOnly; Max-Age=31536000'+(secure?'; Secure':'')]);
@@ -415,7 +427,8 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       }
       if (!loggedIn) fail(401,'Sign in to edit.');
       if (page==='/api/logout' && method==='POST') {
-        sessions.delete(token);
+        sessions.delete(sessionHash(token));
+        saveSessions();
         res.setHeader('Set-Cookie','studio='+cookie+'; Max-Age=0');
         return send(res,200,{ok:true});
       }
