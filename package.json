@@ -13,7 +13,7 @@
     "lint": "eslint server.mjs traffic.mjs metadata.mjs backup.mjs public/*.mjs scripts/*.mjs tests/*.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.check.json",
     "validate": "node scripts/validate-site.mjs",
-    "format:check": "prettier --check eslint.config.mjs scripts/*.mjs .github/workflows/*.yml .github/dependabot.yml package.json tsconfig.json tsconfig.check.json .prettierrc.json .htmlvalidate.json .lighthouserc.json README.md",
+    "format:check": "prettier --check eslint.config.mjs scripts/*.mjs .github/workflows/*.yml .github/dependabot.yml package.json tsconfig.json tsconfig.check.json .prettierrc.json .htmlvalidate.json .lighthouserc.json .lighthouserc.production.json README.md",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run validate"
   },
   "devDependencies": {

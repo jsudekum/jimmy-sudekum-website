@@ -275,6 +275,7 @@ async function upload(req,folder) {
   }
 }
 
+/** @param {{dataDir?:string,local?:boolean,password?:string,lookup?:Function}} [options] */
 export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(root,'data')),
     password=process.env.ADMIN_PASSWORD || '',local=false,lookup}={}) {
   const folder=join(dataDir,'uploads');
@@ -341,7 +342,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         && !req.headers.forwarded && !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'];
       const token = /(?:^|; *)studio=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
       const loggedIn=(!password && here) || sessions.get(sessionHash(token))>Date.now();
-      if (req.headers['x-forwarded-proto']==='https' || req.socket.encrypted)
+      if (req.headers['x-forwarded-proto']==='https' || /** @type {{encrypted?:boolean}} */ (req.socket).encrypted)
         res.setHeader('Strict-Transport-Security','max-age=31536000');
       res.setHeader('X-Content-Type-Options','nosniff');
       res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
@@ -488,5 +489,5 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
   const local=localHosts.includes(host) && process.env.NODE_ENV!=='production';
   const server=createPortfolio({local});
   server.requestTimeout=15*60*1000;
-  server.listen(port,host,()=>console.log('Portfolio running at http://'+host+':'+server.address().port+'  •  Editor at /admin'));
+  server.listen(port,host,()=>console.log('Portfolio running at http://'+host+':'+/** @type {import('node:net').AddressInfo} */ (server.address()).port+'  •  Editor at /admin'));
 }
