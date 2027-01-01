@@ -68,9 +68,9 @@ Use a single Node.js 22+ process behind HTTPS with a persistent writable disk. S
 | `HOST` | `127.0.0.1` behind a local reverse proxy or `0.0.0.0` on a private container network |
 | `PORT` | The internal port, default `4173` |
 
-Run `node server.mjs`. Forward the original Host and X-Forwarded-Proto headers. Allow byte ranges and set the proxy upload limit and timeout to suit the film sizes. Keep the Node port private. Never expose the password-free development server through a tunnel. Production editing stays locked without a password. Sign-in sessions last 12 hours or until the server restarts.
+Run `node server.mjs`. Forward the original Host and X-Forwarded-Proto headers. Allow byte ranges and set the proxy upload limit and timeout to suit the film sizes. Keep the Node port private. Never expose the password-free development server through a tunnel. Production editing stays locked without a password. Sign-in sessions last 12 hours and survive server restarts.
 
-Back up the whole data directory, including `content.json` and `uploads/`. By default local data lives in `data/`. A new installation starts from `portfolio.json`. After the first publication the data directory takes precedence. To migrate a local publication, stop writes and copy that directory to the new persistent disk along with your backup.
+Use **Download backup** in the editor for a verified ZIP containing `content.json`, the previous version, and `uploads/`; restore it with **Restore backup…**. See [RECOVERY.md](RECOVERY.md). Backups deliberately exclude sign-in sessions and traffic data. By default local data lives in `data/`. A new installation starts from `portfolio.json`. After the first publication the data directory takes precedence.
 
 Before launch, check a real iPhone and Android handset on the final HTTPS domain. Test the phone crop, one swipe per card, reverse swipe, landscape rotation, full-film audio, Back, Escape, returning from the grid, and a CMS preview. Third-party playback can depend on the host, browser and allowed embed domains.
 
