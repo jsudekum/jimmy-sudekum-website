@@ -232,6 +232,11 @@ function move(to,animate=true,keyboard=false) {
 function go(step,keyboard=false) { move(current+step,true,keyboard); }
 function updateRail() {
   rail.classList.toggle('visible',!deck.hidden && !isOpen() && panels.length>0 && current>0);
+  // Android tints its bottom gesture bar from theme-color; match the panel
+  // so dark projects/About do not sit above a cream strip.
+  const paper=!grid.hidden || (current===0 && !isOpen());
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',paper?'#f3ede2':'#0b0b0b');
+  document.documentElement.style.background=paper?'#f3ede2':'#0b0b0b';
   for (const [i,button] of [...rail.children].entries())
     button.setAttribute('aria-current',String(i===current));
 }
