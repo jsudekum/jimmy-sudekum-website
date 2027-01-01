@@ -35,7 +35,8 @@ async function api(name,method='GET',body) {
   });
   const data=await response.json().catch(()=>({error:'The server did not accept that request.'}));
   if (!response.ok) {
-    if (response.status===401) {
+    if (response.status===401 && name!=='login') {
+      $('#studio').hidden=$('nav').hidden=true;
       $('#login').hidden=false;
       if (edit.open) edit.close();
       $('#login input').focus();
