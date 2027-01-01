@@ -1,0 +1,56 @@
+name: Lighthouse
+
+# Non-blocking: manual or weekly only, never gates a pull request or push.
+# Runs against a locally started server (temporary data directory), so it
+# needs no secrets and does not depend on the live site being current.
+# @lhci/cli is fetched by npx at run time rather than kept as a dependency.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start local server
+        env:
+          HOST: 127.0.0.1
+          PORT: '4173'
+          DATA_DIR: ${{ runner.temp }}/portfolio-data
+        run: |
+          node server.mjs > "$RUNNER_TEMP/server.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/healthz > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/server.log"
+          exit 1
+      - name: Run Lighthouse CI
+        continue-on-error: true
+        run: npx --yes @lhci/cli@0.14 autorun
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci
+          retention-days: 14
+          if-no-files-found: ignore

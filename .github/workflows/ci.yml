@@ -19,10 +19,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run validate
-      - run: node tests/browser.mjs chromium firefox
+      - run: node tests/browser.mjs chromium firefox webkit
       - run: npm audit --omit=dev --audit-level=high
