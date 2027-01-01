@@ -43,6 +43,8 @@ export function enrichContent(input) {
   if (!content.bio || oldBios.has(content.bio.trim()))
     content.bio = "I’m Jimmy Sudekum, a video editor working across commercials, branded films, social campaigns, documentaries, and games. I’ve cut work for Nike, Amazon, Starbucks, DoorDash, Delta, ESPN, Riot Games, and Square Enix, usually with agencies and directors who need taste, speed, and a calm head when the notes get weird.\n\nI came up through production and sound, so I understand what everyone else is trying to protect. That makes collaboration easier and the work better. My favorite part is still finding the moment nobody knew was there.";
   content.seo = {...seoDefaults, ...(content.seo || {})};
+  for (const [name,value] of Object.entries(content.seo))
+    if (typeof value === 'string') content.seo[name] = value.trim();
   for (const [name,value] of Object.entries(seoDefaults))
     if (!content.seo[name]) content.seo[name] = value;
   const used = new Set(['title','bio','film','more-work','admin','api']);
@@ -62,6 +64,8 @@ export function enrichContent(input) {
     project.seoDescription ||= project.description;
     project.alt ||= project.title + ', edited by Jimmy Sudekum';
     project.year ||= 0; project.duration ||= 0; project.uploadDate ||= '';
+    for (const name of ['title','description','seoTitle','seoDescription','alt','client','agency','director','role'])
+      if (typeof project[name] === 'string') project[name] = project[name].trim();
   }
   return content;
 }
