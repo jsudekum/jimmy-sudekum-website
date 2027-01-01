@@ -57,7 +57,15 @@
   <dialog id="edit" aria-labelledby="editTitle">
     <form id="project">
       <header><h2 id="editTitle">Edit project</h2><button id="cancel" type="button">Cancel</button></header>
-      <label>Project<input name="title" maxlength="120" required autofocus></label>
+      <div id="mediaVideo"></div>
+      <label>Show in<select name="place"><option value="home">Home</option><option value="grid">More Work</option><option value="hidden">Hidden</option></select></label>
+      <div id="mediaLoops"></div>
+      <div id="mediaPoster"></div>
+      <div class="framing" hidden>
+        <img alt="Phone preview">
+        <label>Phone framing<input type="range" min="0" max="100" name="focus"><span class="note">Slide to position the cover and preview on narrow screens.</span></label>
+      </div>
+      <label>Project name<input name="title" maxlength="120" required></label>
       <div class="pair">
         <label>First credit label<input name="agencyLabel" maxlength="40" placeholder="Agency"></label>
         <label>Name<input name="agency" maxlength="120" placeholder="Optional"></label>
@@ -66,7 +74,7 @@
         <label>Second credit label<input name="directorLabel" maxlength="40" placeholder="Director"></label>
         <label>Name<input name="director" maxlength="120" placeholder="Optional"></label>
       </div>
-      <label>Description<textarea name="description" maxlength="1200" rows="4" placeholder="Shown under the film and on its project page"></textarea></label>
+      <label>Description<textarea name="description" maxlength="1200" rows="4" placeholder="Shown under the video and on its project page"></textarea></label>
       <details class="advanced">
         <summary>Search details <span>(optional)</span></summary>
         <p class="note">Leave these blank unless you want to override the generated search and credit metadata.</p>
@@ -82,12 +90,6 @@
       <label>Search description<textarea name="seoDescription" maxlength="360" rows="3"></textarea></label>
       <label>Cover alt text<input name="alt" maxlength="240"></label>
       </details>
-      <label>Show in<select name="place"><option value="home">Home</option><option value="grid">More Work</option><option value="hidden">Hidden</option></select></label>
-      <div id="media"></div>
-      <div class="framing" hidden>
-        <img alt="Phone preview">
-        <label>Phone framing<input type="range" min="0" max="100" name="focus"><span class="note">Slide to position the cover and preview on narrow screens.</span></label>
-      </div>
       <div class="actions">
         <div id="feedback" role="status"></div>
         <button type="button" id="remove">Remove project</button>
