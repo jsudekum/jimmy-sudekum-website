@@ -138,6 +138,13 @@ test('SEO project pages, sitemap, metadata and old-page redirects',async t=>{
   assert.match(home,/Video Editor for Brands, Commercials &#38; Games/);
   assert.match(home,/href="\/work\/inside-final-fantasy-vii-rebirth"/);
   assert.match(home,/ProfilePage/);
+  assert.equal((home.match(/<main\b/g)||[]).length,1);
+  assert.equal((home.match(/<h1\b/g)||[]).length,1);
+  assert.match(home,/<h1 class="mark">/);
+  const more=await (await request('/more-work')).text();
+  assert.equal((more.match(/<main\b/g)||[]).length,1);
+  assert.equal((more.match(/<h1\b/g)||[]).length,1);
+  assert.match(more,/<h2 id="archive-title">More Work<\/h2>/);
   const project=await (await request('/work/inside-final-fantasy-vii-rebirth')).text();
   assert.match(project,/Inside FF7 Rebirth \| Edited by Jimmy Sudekum/);
   assert.match(project,/VideoObject/);
