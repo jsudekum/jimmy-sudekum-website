@@ -54,3 +54,28 @@ jobs:
           path: .lighthouseci
           retention-days: 14
           if-no-files-found: ignore
+
+  # Manual only, non-blocking: audits the deployed production site. Scores
+  # are noisy because project loops stream from third-party R2 storage, so
+  # budgets warn here and never gate anything.
+  lighthouse-production:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Run Lighthouse CI against production
+        continue-on-error: true
+        run: npx --yes @lhci/cli@0.14 autorun --config=.lighthouserc.production.json
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-production-reports
+          path: .lighthouseci
+          retention-days: 14
+          if-no-files-found: ignore
