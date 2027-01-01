@@ -1,3 +1,4 @@
+import { enrichContent } from '../public/seo.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync,cpSync} from 'node:fs';
@@ -174,4 +175,13 @@ test('health endpoint and data-directory backup restore',async t=>{
   t.after(()=>restored.close());
   const page=await (await fetch('http://127.0.0.1:'+restored.address().port+'/')).text();
   assert.match(page,/Backup restore check/);
+});
+
+
+test('enrichContent preserves restored headline and bio copy', () => {
+  const headline='My favorite thing about my work is collaborating with others.';
+  const bio='From producing to composing to sound mixing, I’ve done virtually every crew role.';
+  const content=enrichContent({headline,bio,projects:[]});
+  assert.equal(content.headline,headline);
+  assert.equal(content.bio,bio);
 });
