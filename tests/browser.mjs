@@ -68,18 +68,40 @@ async function check(name) {
     observe(p);
     const waitSlide=id=>p.waitForFunction(id=>document.querySelector('.panel:not([inert])')?.matches(id) && !document.querySelector('.moving'),id);
     const exit=()=>p.locator('dialog[open]').waitFor({state:'detached'});
+    // Playwright WebKit adds scrolling-state/rAF round-trips to every
+    // mouse.wheel call, so a momentum tail can arrive with >160ms gaps and
+    // look like new gestures. Dispatch the same pixel deltas in-page for
+    // WebKit; Chromium/Firefox keep real mouse.wheel coverage.
+    const wheel=async delta=>{
+      if (name!=='webkit') return p.mouse.wheel(0,delta);
+      await p.evaluate(deltaY=>{
+        const target=document.elementFromPoint(innerWidth/2,innerHeight/2) || window;
+        target.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY,deltaMode:0,clientX:innerWidth/2,clientY:innerHeight/2}));
+      },delta);
+    };
+    const momentumTail=async deltas=>{
+      if (name!=='webkit') { for (const delta of deltas) await wheel(delta); return; }
+      await p.evaluate(async values=>{
+        const target=document.elementFromPoint(innerWidth/2,innerHeight/2) || window;
+        for (const deltaY of values) {
+          target.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY,deltaMode:0,clientX:innerWidth/2,clientY:innerHeight/2}));
+          await new Promise(done=>setTimeout(done,20));
+        }
+      },deltas);
+    };
     await p.goto(url);
-    await p.mouse.wheel(0,110);
+    await p.mouse.move(640,360);
+    await wheel(110);
     await p.waitForTimeout(140);
-    for (const delta of [88,64,55,32,18,11,8]) await p.mouse.wheel(0,delta);
+    await momentumTail([88,64,55,32,18,11,8]);
     await waitSlide('[data-id="inside-ff7-rebirth"]');
     await p.waitForFunction(()=>/** @type {HTMLVideoElement|null} */(document.querySelector('.feature video'))?.currentTime>0);
     await p.keyboard.press('ArrowUp');
     await waitSlide('#title');
     // A reverse tick before the first animation finishes must not disappear.
-    await p.mouse.wheel(0,100);
+    await wheel(100);
     await p.waitForSelector('.moving');
-    await p.mouse.wheel(0,-100);
+    await wheel(-100);
     await waitSlide('#title');
     // Repeated ticks never give the old debounce its required 160ms gap.
     await p.keyboard.press('ArrowDown');
@@ -87,7 +109,7 @@ async function check(name) {
     await p.keyboard.press('ArrowDown');
     await waitSlide('[data-id="youngla"]');
     for (let tick=0;tick<16;tick++) {
-      await p.mouse.wheel(0,-100);
+      await wheel(-100);
       await p.waitForTimeout(75);
     }
     await waitSlide('#title');
