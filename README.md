@@ -39,14 +39,14 @@ A draft belongs to the current browser tab. Publish before closing the tab. **Di
 
 The title, bio, card order and YoungLA credits follow the supplied mockup. The email comes from Jimmy’s [contact page](https://www.jimmysudekum.com/about). Project covers and previews load from Cloudflare R2 or the film host. The films open through their original hosts.
 
-| Placement | Project source | Film host |
-| --- | --- | --- |
-| Home | [Inside FF7 Rebirth](https://www.jimmysudekum.com/squareenix) | YouTube, episode one |
-| Home | [YoungLA](https://www.jimmysudekum.com/yla) | Squarespace |
-| More Work | [DoorDash × ESPN](https://www.jimmysudekum.com/doordash) | Squarespace, first spot |
-| More Work | [Amazon — Why I’m Here](https://www.jimmysudekum.com/amazon) | Squarespace |
-| More Work | [ESPN × TJ Maxx](https://www.jimmysudekum.com/espn) | Squarespace |
-| More Work | [Airtable — Baker Hughes](https://www.jimmysudekum.com/airtable) | Squarespace |
+| Placement | Project source                                                   | Film host               |
+| --------- | ---------------------------------------------------------------- | ----------------------- |
+| Home      | [Inside FF7 Rebirth](https://www.jimmysudekum.com/squareenix)    | YouTube, episode one    |
+| Home      | [YoungLA](https://www.jimmysudekum.com/yla)                      | Squarespace             |
+| More Work | [DoorDash × ESPN](https://www.jimmysudekum.com/doordash)         | Squarespace, first spot |
+| More Work | [Amazon — Why I’m Here](https://www.jimmysudekum.com/amazon)     | Squarespace             |
+| More Work | [ESPN × TJ Maxx](https://www.jimmysudekum.com/espn)              | Squarespace             |
+| More Work | [Airtable — Baker Hughes](https://www.jimmysudekum.com/airtable) | Squarespace             |
 
 Confirm the selected grid, email, credits and permission to publish the media with the client. The font ships with this project; covers and previews are hosted externally. **Keep the original Squarespace account active until all five linked films have been moved.** If retiring Squarespace, upload the original film files through the editor or use replacement embed links. Review each new link in Preview. No code change is needed.
 
@@ -60,13 +60,13 @@ IP addresses are not stored. Bots and browsers that have signed in to the Editor
 
 Use a single Node.js 22+ process behind HTTPS with a persistent writable disk. Set these environment variables through your host.
 
-| Setting | Value |
-| --- | --- |
-| `NODE_ENV` | `production` |
-| `ADMIN_PASSWORD` | A unique, long password stored in the host’s secret settings |
-| `DATA_DIR` | An absolute persistent path, for example `/var/lib/jimmy-portfolio` |
-| `HOST` | `127.0.0.1` behind a local reverse proxy or `0.0.0.0` on a private container network |
-| `PORT` | The internal port, default `4173` |
+| Setting          | Value                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| `NODE_ENV`       | `production`                                                                         |
+| `ADMIN_PASSWORD` | A unique, long password stored in the host’s secret settings                         |
+| `DATA_DIR`       | An absolute persistent path, for example `/var/lib/jimmy-portfolio`                  |
+| `HOST`           | `127.0.0.1` behind a local reverse proxy or `0.0.0.0` on a private container network |
+| `PORT`           | The internal port, default `4173`                                                    |
 
 Run `node server.mjs`. Forward the original Host and X-Forwarded-Proto headers. Allow byte ranges and set the proxy upload limit and timeout to suit the film sizes. Keep the Node port private. Never expose the password-free development server through a tunnel. Production editing stays locked without a password. Sign-in sessions last 12 hours and survive server restarts.
 
@@ -76,6 +76,8 @@ Before launch, check a real iPhone and Android handset on the final HTTPS domain
 
 ## Repeat the checks
 
-Run `npm run check` for lint, type/syntax checking, unit/integration tests, HTML validation, internal-link checking, axe accessibility checks, health-endpoint verification, and a data-directory backup/restore test. GitHub Actions runs the same checks plus Chromium/Firefox browser tests and a production dependency audit on pull requests and pushes to `main`. For the browser tests, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser`. These tests use temporary content and local media. The YouTube iframe is stubbed in this repeatable suite. Browser checks cover ten viewport sizes, wheel and keyboard movement, touch, dialog history, the grid, uploads, reordering, hiding, draft preview, publishing, playback and recovery.
+Run `npm run check` for formatting, lint, type/syntax checking, unit/integration tests, HTML validation, internal-link checking, desktop and mobile axe accessibility checks, health-endpoint verification, and a data-directory backup/restore test. GitHub Actions runs the same checks plus Chromium/Firefox/WebKit browser tests and a production dependency audit on pull requests and pushes to `main`. Formatting covers configuration, workflows, scripts and this README; the hand-compacted application and browser-test code is deliberately excluded until it is reformatted in its own change. Type checking runs in two passes: `tsconfig.json` syntax/import-checks every module, and `tsconfig.check.json` adds real `checkJs` type checking for the core modules that pass today (`metadata.mjs`, `backup.mjs`, `public/seo.mjs`, `public/media.mjs`), to be widened as the remaining modules are cleaned up. For the browser tests, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser`. These tests use temporary content and local media. The YouTube iframe is stubbed in this repeatable suite. Browser checks cover ten viewport sizes, wheel and keyboard movement, touch, dialog history, the grid, uploads, reordering, hiding, draft preview, publishing, playback and recovery.
+
+A separate Lighthouse workflow runs manually or weekly and never blocks a pull request or push. It starts the site locally with a temporary data directory, audits the home and More Work pages with `@lhci/cli` fetched through `npx` (not a project dependency), and uploads the reports as a workflow artifact. To run it locally, start the site on port 4173 and run `npx --yes @lhci/cli@0.14 autorun`; reports land in `.lighthouseci/`.
 
 The title is live Bricolage Grotesque text. Font and hls.js licenses are in `public/fonts` and `public/vendor`.

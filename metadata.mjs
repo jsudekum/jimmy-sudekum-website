@@ -1,8 +1,25 @@
 // Authenticated Editor helper: read public metadata for a pasted video link.
 // This is deliberately narrow. It only fetches HTTPS pages on public hosts,
 // caps response size/time/redirects, and returns plain text fields.
+//
+// SSRF note: each hop is resolved exactly once, every returned address is
+// checked to be globally routable, and that validated address set is pinned
+// into the HTTPS connection through a custom `lookup`. The request keeps the
+// original hostname in `host`/`hostname`, the Host header, and TLS
+// `servername`, so SNI and certificate verification still use the hostname
+// while the socket can only connect to an address validated above. A second,
+// attacker-controlled DNS answer (rebinding) is therefore never consulted
+// for a hop that has already been validated.
 import {lookup as dnsLookup} from 'node:dns/promises';
+import {request as httpsRequest} from 'node:https';
 import {isIP} from 'node:net';
+import {createBrotliDecompress,createGunzip,createInflate} from 'node:zlib';
+
+const MAX_RESPONSE_BYTES=1_500_000;
+const DEFAULT_TIMEOUT_MS=8000;
+const MAX_REDIRECTS=5;
+const BLOCKED_MESSAGE='That video link cannot be read automatically.';
+const METADATA_MESSAGE='The video source did not return metadata.';
 
 const clean = (value, max=1200) => String(value || '')
   .replace(/<[^>]*>/g,' ')
@@ -12,70 +29,386 @@ const clean = (value, max=1200) => String(value || '')
   })
   .replace(/\s+/g,' ').trim().slice(0,max);
 
-function privateIP(address) {
-  if (!isIP(address)) return true;
-  if (isIP(address)===4) {
-    const [a,b]=address.split('.').map(Number);
-    return a===0 || a===10 || a===127 || (a===169&&b===254) ||
-      (a===172&&b>=16&&b<=31) || (a===192&&b===168) || a>=224;
+// --- Address classification -------------------------------------------------
+// Only globally routable unicast addresses may be connected to. Everything
+// else (private, loopback, link-local, CGNAT, documentation, benchmarking,
+// multicast, reserved, unspecified, and transition forms embedding a
+// non-public IPv4 address) is rejected. The check is numeric, never string
+// prefix matching, so alternate spellings such as ::ffff:7f00:1 cannot slip
+// past it.
+
+function parseIPv4(address) {
+  const parts=String(address).split('.');
+  if (parts.length!==4) return null;
+  let value=0;
+  for (const part of parts) {
+    if (!/^(0|[1-9]\d{0,2})$/.test(part) || Number(part)>255) return null;
+    value=((value<<8)|Number(part))>>>0;
   }
-  const ip=address.toLowerCase();
-  return ip==='::1' || ip.startsWith('fe8') || ip.startsWith('fe9') ||
-    ip.startsWith('fea') || ip.startsWith('feb') || ip.startsWith('fc') ||
-    ip.startsWith('fd') || ip.startsWith('ff') || ip.startsWith('::ffff:127.') ||
-    ip.startsWith('::ffff:10.') || ip.startsWith('::ffff:192.168.');
+  return value;
 }
 
-async function publicURL(raw, lookupImpl) {
+// IANA IPv4 special-purpose ranges that must never be a metadata target.
+// [network, prefix length]; 240.0.0.0/4 also covers 255.255.255.255.
+const BLOCKED_IPV4_RANGES=[
+  ['0.0.0.0',8],        // "this host on this network" / unspecified
+  ['10.0.0.0',8],       // private
+  ['100.64.0.0',10],    // CGNAT shared address space
+  ['127.0.0.0',8],      // loopback
+  ['169.254.0.0',16],   // link-local
+  ['172.16.0.0',12],    // private
+  ['192.0.0.0',24],     // IETF protocol assignments (DS-Lite, PCP/TURN anycast, ...)
+  ['192.0.2.0',24],     // TEST-NET-1 documentation
+  ['192.31.196.0',24],  // AS112 anycast
+  ['192.52.193.0',24],  // AMT anycast
+  ['192.88.99.0',24],   // deprecated 6to4 relay anycast
+  ['192.168.0.0',16],   // private
+  ['192.175.48.0',24],  // direct delegation AS112 anycast
+  ['198.18.0.0',15],    // benchmarking
+  ['198.51.100.0',24],  // TEST-NET-2 documentation
+  ['203.0.113.0',24],   // TEST-NET-3 documentation
+  ['224.0.0.0',4],      // multicast
+  ['240.0.0.0',4]       // reserved, including limited broadcast
+].map(([network,prefix])=>({
+  network:parseIPv4(network),
+  mask:(0xffffffff<<(32-Number(prefix)))>>>0
+}));
+
+function isPublicIPv4Value(value) {
+  return value!==null &&
+    !BLOCKED_IPV4_RANGES.some(({network,mask})=>(value&mask)>>>0===network);
+}
+
+function parseIPv6(address) {
+  let input=String(address).toLowerCase();
+  if (input.includes('%')) return null; // Zone IDs are interface-local.
+  if (input.includes('.')) {
+    const colon=input.lastIndexOf(':');
+    const embedded=colon<0 ? null : parseIPv4(input.slice(colon+1));
+    if (embedded===null) return null;
+    input=input.slice(0,colon+1)+(embedded>>>16).toString(16)+':'+
+      (embedded&0xffff).toString(16);
+  }
+  const halves=input.split('::');
+  if (halves.length>2) return null;
+  const parsePart=part=>{
+    if (part==='') return [];
+    const groups=[];
+    for (const group of part.split(':')) {
+      if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+      groups.push(parseInt(group,16));
+    }
+    return groups;
+  };
+  if (halves.length===1) {
+    const groups=parsePart(halves[0]);
+    return groups && groups.length===8 ? groups : null;
+  }
+  const left=parsePart(halves[0]);
+  const right=parsePart(halves[1]);
+  if (!left || !right || left.length+right.length>=8) return null;
+  return [...left,...Array(8-left.length-right.length).fill(0),...right];
+}
+
+export function isPublicAddress(address) {
+  const family=isIP(address);
+  if (family===4) return isPublicIPv4Value(parseIPv4(address));
+  if (family!==6) return false;
+  const g=parseIPv6(address);
+  if (!g) return false;
+  const embedded=((g[6]<<16)|g[7])>>>0;
+  // Transition forms are judged by the IPv4 address they embed, so a mapped,
+  // translated, NAT64, or 6to4 spelling of a private/reserved address is
+  // blocked exactly like the plain IPv4 form.
+  if (g.slice(0,5).every(group=>group===0) && g[5]===0xffff)
+    return isPublicIPv4Value(embedded); // ::ffff:0:0/96 IPv4-mapped
+  if (g.slice(0,4).every(group=>group===0) && g[4]===0xffff && g[5]===0)
+    return isPublicIPv4Value(embedded); // ::ffff:0:0:0/96 IPv4-translated
+  if (g[0]===0x0064 && g[1]===0xff9b) {
+    if (g[2]===0x0001) return false; // 64:ff9b:1::/48 local-use NAT64
+    if (g.slice(2,6).every(group=>group===0))
+      return isPublicIPv4Value(embedded); // 64:ff9b::/96 well-known NAT64
+    return false;
+  }
+  if (g[0]===0x2002) // 2002::/16 6to4, IPv4 embedded in groups 1-2
+    return isPublicIPv4Value(((g[1]<<16)|g[2])>>>0);
+  // Everything outside global unicast 2000::/3 is rejected here: unspecified
+  // ::, loopback ::1, IPv4-compatible ::/96, discard-only 100::/64, SRv6
+  // 5f00::/16, unique-local fc00::/7, link-local fe80::/10, deprecated
+  // site-local fec0::/10, multicast ff00::/8, and unallocated space.
+  if ((g[0]&0xe000)!==0x2000) return false;
+  // Special-purpose ranges inside global unicast:
+  if (g[0]===0x2001 && g[1]<0x0200) return false; // 2001::/23 IETF protocol assignments (Teredo, benchmarking 2001:2::/48, AMT, ORCHID, ...)
+  if (g[0]===0x2001 && g[1]===0x0db8) return false; // 2001:db8::/32 documentation
+  if (g[0]===0x2620 && g[1]===0x004f && g[2]===0x8000) return false; // AS112 anycast
+  if (g[0]===0x3fff && (g[1]&0xf000)===0) return false; // 3fff::/20 documentation
+  return true;
+}
+
+// --- Target resolution (once per hop) ---------------------------------------
+
+function normalizeTimeout(timeoutMs) {
+  return Number.isFinite(timeoutMs) && timeoutMs>0
+    ? Math.min(timeoutMs,DEFAULT_TIMEOUT_MS)
+    : DEFAULT_TIMEOUT_MS;
+}
+
+function parseTarget(raw) {
   let url;
   try { url=new URL(raw); } catch { throw new Error('Paste a valid video link first.'); }
   if (url.protocol!=='https:' || url.username || url.password)
     throw new Error('Video metadata links need to start with https://.');
-  const host=url.hostname.toLowerCase().replace(/\.$/,'');
-  if (!host || host==='localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal'))
-    throw new Error('That video link cannot be read automatically.');
-  if (isIP(host)) {
-    if (privateIP(host)) throw new Error('That video link cannot be read automatically.');
-  } else {
-    const records=await lookupImpl(host,{all:true,verbatim:true}).catch(()=>[]);
-    if (!records.length || records.some(r=>privateIP(r.address)))
-      throw new Error('That video link cannot be read automatically.');
-  }
-  return url;
+  const bracketed=url.hostname.startsWith('[');
+  const hostname=(bracketed ? url.hostname.slice(1,-1) : url.hostname)
+    .toLowerCase().replace(/\.$/,'');
+  const port=url.port ? Number(url.port) : 443;
+  if (!hostname || hostname.includes('%') || !Number.isInteger(port) ||
+      port<1 || port>65535 || hostname==='localhost' ||
+      hostname.endsWith('.localhost') || hostname.endsWith('.local') ||
+      hostname.endsWith('.internal') || hostname==='home.arpa' ||
+      hostname.endsWith('.home.arpa'))
+    throw new Error(BLOCKED_MESSAGE);
+  if (isIP(hostname) && !isPublicAddress(hostname))
+    throw new Error(BLOCKED_MESSAGE);
+  const hostHeader=(bracketed ? '['+hostname+']' : hostname)+
+    (port===443 ? '' : ':'+port);
+  return {url,hostname,port,hostHeader,path:(url.pathname||'/')+url.search};
 }
 
-async function readLimited(response, max=1_500_000) {
-  const reader=response.body?.getReader();
-  if (!reader) return '';
-  const chunks=[]; let total=0;
-  for (;;) {
-    const {done,value}=await reader.read();
-    if (done) break;
-    total+=value.length;
-    if (total>max) { await reader.cancel(); throw new Error('That page is too large to read automatically.'); }
-    chunks.push(value);
+function withTimeout(promise,timeoutMs) {
+  let timer;
+  const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(new Error(METADATA_MESSAGE)),timeoutMs);
+  });
+  return Promise.race([Promise.resolve(promise),timeout])
+    .finally(()=>clearTimeout(timer));
+}
+
+async function resolveTarget(raw,lookupImpl,timeoutMs) {
+  const target=parseTarget(raw);
+  if (isIP(target.hostname)) {
+    return Object.freeze({...target,addresses:Object.freeze([
+      Object.freeze({address:target.hostname,family:isIP(target.hostname)})
+    ])});
+  }
+  let records;
+  try {
+    records=await withTimeout(
+      lookupImpl(target.hostname,{all:true,verbatim:true}),timeoutMs);
+  } catch { throw new Error(BLOCKED_MESSAGE); }
+  if (!Array.isArray(records) || !records.length)
+    throw new Error(BLOCKED_MESSAGE);
+  const seen=new Set();
+  const addresses=[];
+  for (const record of records) {
+    const address=typeof record==='string' ? record : record?.address;
+    const family=isIP(address||'');
+    // One non-public answer poisons the whole set: happy-eyeballs fallback
+    // must never be able to reach it.
+    if (!family || (record?.family && record.family!==family) ||
+        !isPublicAddress(address))
+      throw new Error(BLOCKED_MESSAGE);
+    const key=family+'/'+address;
+    if (!seen.has(key)) {
+      seen.add(key);
+      addresses.push(Object.freeze({address,family}));
+    }
+  }
+  return Object.freeze({...target,addresses:Object.freeze(addresses)});
+}
+
+// The lookup handed to https.request. It never performs DNS: it only ever
+// returns the addresses validated in resolveTarget, for the exact hostname
+// that was validated. Node calls it either as lookup(host, options, cb) with
+// options.all=true (autoSelectFamily / happy eyeballs, expecting an array of
+// {address,family}) or expecting a single (address, family) callback; both
+// forms are answered from the pinned set, honouring a family hint.
+function pinnedLookup(target) {
+  return function lookup(hostname,options,callback) {
+    let opts=options;
+    let cb=callback;
+    if (typeof opts==='function') { cb=opts; opts={}; }
+    const requested=String(hostname||'').toLowerCase()
+      .replace(/^\[|\]$/g,'').replace(/\.$/,'');
+    const family=opts?.family==='IPv4' ? 4 : opts?.family==='IPv6' ? 6 : opts?.family;
+    queueMicrotask(()=>{
+      const fail=code=>{
+        const error=/** @type {Error & {code?:string,hostname?:unknown}} */ (new Error('getaddrinfo '+code+' '+hostname));
+        error.code=code;
+        error.hostname=hostname;
+        cb(error);
+      };
+      if (requested!==target.hostname ||
+          target.addresses.some(({address})=>!isPublicAddress(address)))
+        return fail('ENOTFOUND');
+      const matches=target.addresses
+        .filter(address=>!family || address.family===family);
+      if (!matches.length) return fail('EAI_ADDRFAMILY');
+      if (opts?.all) cb(null,matches.map(address=>({...address})));
+      else cb(null,matches[0].address,matches[0].family);
+    });
+  };
+}
+
+// --- Pinned HTTPS transport -------------------------------------------------
+// requestImpl follows the node:https request(options, onResponse) contract:
+// it returns a request object with .on('error'), .end(), and .destroy(err),
+// and invokes onResponse with an IncomingMessage-like readable carrying
+// statusCode and a plain headers object. The default is https.request; tests
+// inject a fake so no real network is touched.
+
+function decodedStream(response) {
+  const encodings=String(response.headers?.['content-encoding'] || 'identity')
+    .toLowerCase().split(',').map(value=>value.trim()).filter(Boolean);
+  let stream=response;
+  const transforms=[];
+  // Content-Encoding lists codings in the order they were applied.
+  for (const encoding of encodings.reverse()) {
+    if (encoding==='identity') continue;
+    const transform=encoding==='gzip' || encoding==='x-gzip' ? createGunzip()
+      : encoding==='deflate' ? createInflate()
+      : encoding==='br' ? createBrotliDecompress()
+      : null;
+    if (!transform) throw new Error(METADATA_MESSAGE);
+    transforms.push(transform);
+    stream=stream.pipe(transform);
+  }
+  return {stream,transforms};
+}
+
+async function readLimited(response) {
+  const encoding=String(response.headers?.['content-encoding'] || 'identity')
+    .toLowerCase().trim();
+  const declared=Number(response.headers?.['content-length']);
+  if ((encoding==='identity' || encoding==='') &&
+      Number.isFinite(declared) && declared>MAX_RESPONSE_BYTES)
+    throw new Error('That page is too large to read automatically.');
+  const {stream,transforms}=decodedStream(response);
+  const chunks=[];
+  let total=0;
+  let tooLarge=false;
+  try {
+    for await (const chunk of stream) {
+      const buffer=Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total+=buffer.length; // Cap applies to the decoded body, as with fetch.
+      if (total>MAX_RESPONSE_BYTES) { tooLarge=true; break; }
+      chunks.push(buffer);
+    }
+  } catch (error) {
+    response.destroy?.();
+    for (const transform of transforms) transform.destroy();
+    throw error;
+  }
+  if (tooLarge) {
+    response.destroy?.();
+    for (const transform of transforms) transform.destroy();
+    throw new Error('That page is too large to read automatically.');
   }
   return Buffer.concat(chunks).toString('utf8');
 }
 
-async function fetchPublic(raw,{fetchImpl,lookupImpl,accept}) {
-  let url=await publicURL(raw,lookupImpl);
-  for (let redirects=0; redirects<=5; redirects++) {
-    const response=await fetchImpl(url,{
-      redirect:'manual',
-      signal:AbortSignal.timeout(8000),
-      headers:{accept,'user-agent':'JimmySudekumPortfolioEditor/1.0 (+https://jimmysudekum.com)'}
-    });
-    if ([301,302,303,307,308].includes(response.status)) {
-      const location=response.headers.get('location');
-      if (!location || redirects===5) throw new Error('That video link redirected too many times.');
-      url=await publicURL(new URL(location,url).href,lookupImpl);
+function requestTarget(target,{accept,requestImpl,timeoutMs}) {
+  return new Promise((resolve,reject)=>{
+    let settled=false;
+    let responded=false;
+    let request;
+    let response;
+    const finish=value=>{
+      if (settled) return;
+      settled=true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const fail=error=>{
+      if (settled) return;
+      settled=true;
+      clearTimeout(timer);
+      try { response?.destroy?.(); } catch { /* Already gone. */ }
+      try { request?.destroy?.(error); } catch { /* Already gone. */ }
+      reject(error);
+    };
+    // One deadline per hop, covering connect, TLS, headers, and body.
+    const timer=setTimeout(()=>fail(new Error(METADATA_MESSAGE)),timeoutMs);
+    const options={
+      protocol:'https:',
+      host:target.hostname,
+      hostname:target.hostname,
+      port:target.port,
+      path:target.path,
+      method:'GET',
+      // No pooled socket can be reused for a different hop or origin.
+      agent:false,
+      // SNI + certificate identity stay on the hostname. For an IP literal
+      // servername is left unset (no SNI) and Node verifies the certificate
+      // against the literal in host, which was itself validated above.
+      servername:isIP(target.hostname) ? undefined : target.hostname,
+      lookup:pinnedLookup(target),
+      autoSelectFamily:true,
+      rejectUnauthorized:true,
+      ALPNProtocols:['http/1.1'],
+      headers:{
+        host:target.hostHeader,
+        accept,
+        'accept-encoding':'br, gzip',
+        'user-agent':'JimmySudekumPortfolioEditor/1.0 (+https://jimmysudekum.com)',
+        connection:'close'
+      }
+    };
+    try {
+      request=requestImpl(options,async res=>{
+        if (responded) { res.destroy?.(); return; }
+        responded=true;
+        response=res;
+        try {
+          const status=res.statusCode || 0;
+          const headers=res.headers || {};
+          if ([301,302,303,307,308].includes(status) ||
+              status<200 || status>=300) {
+            res.destroy?.();
+            finish({status,headers,text:''});
+            return;
+          }
+          finish({status,headers,text:await readLimited(res)});
+        } catch (error) {
+          fail(error?.message==='That page is too large to read automatically.'
+            ? error : new Error(METADATA_MESSAGE));
+        }
+      });
+    } catch {
+      fail(new Error(METADATA_MESSAGE));
+      return;
+    }
+    request?.on?.('error',()=>fail(new Error(METADATA_MESSAGE)));
+    try { request?.end?.(); } catch { fail(new Error(METADATA_MESSAGE)); }
+  });
+}
+
+async function fetchTarget(initialTarget,{lookupImpl,requestImpl,accept,timeoutMs}) {
+  let target=initialTarget;
+  for (let redirects=0; redirects<=MAX_REDIRECTS; redirects++) {
+    const {status,headers,text}=await requestTarget(
+      target,{accept,requestImpl,timeoutMs});
+    if ([301,302,303,307,308].includes(status)) {
+      const location=Array.isArray(headers.location)
+        ? headers.location[0] : headers.location;
+      if (!location || redirects===MAX_REDIRECTS)
+        throw new Error('That video link redirected too many times.');
+      let next;
+      try { next=new URL(location,target.url).href; }
+      catch { throw new Error(BLOCKED_MESSAGE); }
+      // Every redirect hop is parsed, resolved, validated, and pinned afresh.
+      target=await resolveTarget(next,lookupImpl,timeoutMs);
       continue;
     }
-    if (!response.ok) throw new Error('The video source did not return metadata.');
-    return {url,response,text:await readLimited(response)};
+    if (status<200 || status>=300) throw new Error(METADATA_MESSAGE);
+    return {url:target.url,text};
   }
   throw new Error('That video link redirected too many times.');
+}
+
+async function fetchPublic(raw,options) {
+  const target=await resolveTarget(raw,options.lookupImpl,options.timeoutMs);
+  return fetchTarget(target,options);
 }
 
 function durationSeconds(value) {
@@ -178,9 +511,20 @@ function filenameTitle(url) {
   return clean(name.replace(/\b\w/g,c=>c.toUpperCase()),120);
 }
 
-export async function fetchVideoMetadata(raw,{fetchImpl=fetch,lookupImpl=dnsLookup}={}) {
-  const url=await publicURL(raw,lookupImpl);
-  const host=url.hostname.replace(/^(www\.|m\.)/,'');
+// lookupImpl/requestImpl are dependency-injection seams for tests; the
+// defaults resolve once per hop and connect with the pinned https transport
+// above. timeoutMs exists for tests and is clamped to the 8s ceiling.
+export async function fetchVideoMetadata(raw,{
+  lookupImpl=dnsLookup,
+  requestImpl=httpsRequest,
+  timeoutMs:timeoutOption=DEFAULT_TIMEOUT_MS
+}={}) {
+  const timeoutMs=normalizeTimeout(timeoutOption);
+  // Resolved and validated once; the generic-page fetch below reuses this
+  // pinned target instead of resolving the pasted host a second time.
+  const target=await resolveTarget(raw,lookupImpl,timeoutMs);
+  const url=target.url;
+  const host=target.hostname.replace(/^(www\.|m\.)/,'');
   const oembed = ['youtube.com','youtu.be','youtube-nocookie.com'].includes(host)
     ? 'https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(url.href)
     : ['vimeo.com','player.vimeo.com'].includes(host)
@@ -188,14 +532,14 @@ export async function fetchVideoMetadata(raw,{fetchImpl=fetch,lookupImpl=dnsLook
       : '';
   if (oembed) {
     try {
-      const {text}=await fetchPublic(oembed,{fetchImpl,lookupImpl,accept:'application/json'});
+      const {text}=await fetchPublic(oembed,{lookupImpl,requestImpl,timeoutMs,accept:'application/json'});
       const meta=metadataFromOEmbed(JSON.parse(text),url.href);
       if (meta.title || meta.poster) return meta;
     } catch { /* Fall through to the public page metadata. */ }
   }
   if (/\.(mp4|webm|m4v|m3u8)$/i.test(url.pathname))
     return finish({title:filenameTitle(url)},url.href);
-  const {url:finalUrl,text}=await fetchPublic(url.href,{fetchImpl,lookupImpl,accept:'text/html,application/xhtml+xml'});
+  const {url:finalUrl,text}=await fetchTarget(target,{lookupImpl,requestImpl,timeoutMs,accept:'text/html,application/xhtml+xml'});
   const meta=metadataFromHTML(text,finalUrl.href);
   if (!meta.title && !meta.description && !meta.poster)
     throw new Error('No title, description, or cover was available from that link.');

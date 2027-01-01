@@ -53,7 +53,8 @@ async function check(name) {
   const server=createPortfolio({dataDir:dir,local:true});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
-  const url='http://127.0.0.1:'+server.address().port;
+  const address=server.address();
+  const url='http://127.0.0.1:'+(typeof address==='object' && address ? address.port : 0);
   const options=name==='chromium' && !existsSync(chromium.executablePath()) ? {channel:'chrome'} : {};
   const browser=await clients[name].launch(options);
   const errors=[];
@@ -67,18 +68,40 @@ async function check(name) {
     observe(p);
     const waitSlide=id=>p.waitForFunction(id=>document.querySelector('.panel:not([inert])')?.matches(id) && !document.querySelector('.moving'),id);
     const exit=()=>p.locator('dialog[open]').waitFor({state:'detached'});
+    // Playwright WebKit adds scrolling-state/rAF round-trips to every
+    // mouse.wheel call, so a momentum tail can arrive with >160ms gaps and
+    // look like new gestures. Dispatch the same pixel deltas in-page for
+    // WebKit; Chromium/Firefox keep real mouse.wheel coverage.
+    const wheel=async delta=>{
+      if (name!=='webkit') return p.mouse.wheel(0,delta);
+      await p.evaluate(deltaY=>{
+        const target=document.elementFromPoint(innerWidth/2,innerHeight/2) || window;
+        target.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY,deltaMode:0,clientX:innerWidth/2,clientY:innerHeight/2}));
+      },delta);
+    };
+    const momentumTail=async deltas=>{
+      if (name!=='webkit') { for (const delta of deltas) await wheel(delta); return; }
+      await p.evaluate(async values=>{
+        const target=document.elementFromPoint(innerWidth/2,innerHeight/2) || window;
+        for (const deltaY of values) {
+          target.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY,deltaMode:0,clientX:innerWidth/2,clientY:innerHeight/2}));
+          await new Promise(done=>setTimeout(done,20));
+        }
+      },deltas);
+    };
     await p.goto(url);
-    await p.mouse.wheel(0,110);
+    await p.mouse.move(640,360);
+    await wheel(110);
     await p.waitForTimeout(140);
-    for (const delta of [88,64,55,32,18,11,8]) await p.mouse.wheel(0,delta);
+    await momentumTail([88,64,55,32,18,11,8]);
     await waitSlide('[data-id="inside-ff7-rebirth"]');
-    await p.waitForFunction(()=>document.querySelector('.feature video').currentTime>0);
+    await p.waitForFunction(()=>/** @type {HTMLVideoElement|null} */(document.querySelector('.feature video'))?.currentTime>0);
     await p.keyboard.press('ArrowUp');
     await waitSlide('#title');
     // A reverse tick before the first animation finishes must not disappear.
-    await p.mouse.wheel(0,100);
+    await wheel(100);
     await p.waitForSelector('.moving');
-    await p.mouse.wheel(0,-100);
+    await wheel(-100);
     await waitSlide('#title');
     // Repeated ticks never give the old debounce its required 160ms gap.
     await p.keyboard.press('ArrowDown');
@@ -86,7 +109,7 @@ async function check(name) {
     await p.keyboard.press('ArrowDown');
     await waitSlide('[data-id="youngla"]');
     for (let tick=0;tick<16;tick++) {
-      await p.mouse.wheel(0,-100);
+      await wheel(-100);
       await p.waitForTimeout(75);
     }
     await waitSlide('#title');
@@ -150,7 +173,7 @@ async function check(name) {
     observe(mobile);
     await mobile.goto(url);
     await mobile.locator('.cover-button').waitFor();
-    await mobile.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    await mobile.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(undefined)))));
     // Use real Chrome touch input when available and DOM touch events on other engines.
     const cdp=name==='chromium'?await mobile.context().newCDPSession(mobile):null;
     async function swipe(down=false) {
@@ -161,7 +184,7 @@ async function check(name) {
       } else await mobile.evaluate(([from,to])=>{
         const target=document.elementFromPoint(120,from);
         for (const [name,y] of [['touchstart',from],['touchmove',to],['touchend',to]]) {
-          const e=new Event(name,{bubbles:true,cancelable:true});
+          const e=/** @type {any} */(new Event(name,{bubbles:true,cancelable:true}));
           e.changedTouches=[{clientY:y,clientX:120}];
           e.touches=name==='touchend'?[]:e.changedTouches;
           target.dispatchEvent(e);
@@ -187,7 +210,7 @@ async function check(name) {
     await p.fill('[name=title]','Sample reel');
     await p.fill('[name=director]','Sample credit');
     await p.setInputFiles('[data-upload=poster]','public/apple-touch-icon.png');
-    await p.waitForFunction(()=>document.querySelector('#poster').value.startsWith('/uploads/'));
+    await p.waitForFunction(()=>/** @type {HTMLInputElement|null} */(document.querySelector('#poster'))?.value.startsWith('/uploads/'));
     // The current editor uploads covers and takes a link for the film.
     await p.fill('#film','https://example.com/sample.mp4');
     await p.locator('#save').click();
@@ -217,7 +240,7 @@ async function check(name) {
     await live.click('.feature:not([inert])');
     assert.equal(new URL(live.url()).hash,'#film/sample-reel');
     await live.click('.play');
-    await live.waitForFunction(()=>document.querySelector('.screen video')?.currentTime>.05);
+    await live.waitForFunction(()=>/** @type {HTMLVideoElement|null} */(document.querySelector('.screen video'))?.currentTime>.05);
     await live.keyboard.press('Escape');
     await live.locator('dialog[open]').waitFor({state:'detached'});
     assert.equal(await live.locator('.screen video').count(),0);

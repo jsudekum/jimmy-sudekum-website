@@ -9,6 +9,14 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["server.mjs", "traffic.mjs", "public/*.mjs", "scripts/*.mjs", "tests/*.mjs"],
+  "include": [
+    "server.mjs",
+    "traffic.mjs",
+    "metadata.mjs",
+    "backup.mjs",
+    "public/*.mjs",
+    "scripts/*.mjs",
+    "tests/*.mjs"
+  ],
   "exclude": ["public/vendor", "node_modules"]
 }

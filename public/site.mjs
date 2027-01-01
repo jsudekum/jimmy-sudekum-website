@@ -410,7 +410,7 @@ window.addEventListener('wheel',e=>{
   // Inertia fades, but a wheel can keep sending full ticks without a quiet gap.
   // Bound the lock to the last step, never to the last incoming wheel event.
   const held=wheel && wheel.used && !moving && now-wheel.usedAt>=500 &&
-    (size>=wheel.peak*.75 || (size>=8 && size>wheel.last*1.6) || now-wheel.usedAt>=1400);
+    (size>=24 && size>=wheel.peak*.75 || (size>=8 && size>wheel.last*1.6) || now-wheel.usedAt>=1400);
   if (!wheel || wheel.dir!==dir || now-wheel.time>160 || held) {
     wheel={dir,sum:0,peak:0,used:false};
   }
