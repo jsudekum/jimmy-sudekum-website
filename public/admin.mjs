@@ -111,7 +111,7 @@ function paint(result,resume=false) {
     try {
       const prior=JSON.parse(sessionStorage.getItem(sessionKey));
       if (prior?.version===saved.version) draft=enrichContent(prior.content);
-    } catch {}
+    } catch { /* Preview is best-effort; publishing still validates on the server. */ }
   }
   for (const [key,input] of Object.entries(about)) input.value=draft[key];
   for (const [key,input] of Object.entries(seoFields)) input.value=draft.seo?.[key] || '';

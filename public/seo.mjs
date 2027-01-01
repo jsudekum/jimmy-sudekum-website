@@ -57,15 +57,19 @@ export function enrichContent(input) {
       project.description = known.description || '';
     project.role ||= 'Editor';
     project.client ||= project.agency || '';
-    let slug = slugify(project.slug || known.slug || project.title);
-    if (used.has(slug)) { let n=2; while (used.has(slug+'-'+n)) n++; slug = slug+'-'+n; }
-    project.slug = slug; used.add(slug);
+    project.slug = slugify(project.slug || known.slug || project.title);
     project.seoTitle ||= project.title + ' | Edited by Jimmy Sudekum';
     project.seoDescription ||= project.description;
     project.alt ||= project.title + ', edited by Jimmy Sudekum';
     project.year ||= 0; project.duration ||= 0; project.uploadDate ||= '';
     for (const name of ['title','description','seoTitle','seoDescription','alt','client','agency','director','role'])
       if (typeof project[name] === 'string') project[name] = project[name].trim();
+  }
+  // Match the browser's stable duplicate-link allocation, independent of card order.
+  for (const project of [...content.projects].sort((a,b)=>String(a.id).localeCompare(String(b.id),'en'))) {
+    let slug = project.slug;
+    if (used.has(slug)) { let n=2; while (used.has(slug+'-'+n)) n++; slug = slug+'-'+n; }
+    project.slug = slug; used.add(slug);
   }
   return content;
 }

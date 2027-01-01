@@ -13,7 +13,7 @@ const tinyMp4=Buffer.from(
 async function checkLinks(page,url) {
   const {content,version}=await (await page.request.get(url+'/api/manage')).json();
   const project=(n,title,place='home')=>({
-    ...content.projects[0],loop:'',title,place,id:'12345678-1234-4321-8234-'+String(n).padStart(12,'0')
+    ...content.projects[0],loop:'',slug:'',title,place,id:'12345678-1234-4321-8234-'+String(n).padStart(12,'0')
   });
   const home=project(1,'Café & Co.'), grid=project(2,'Café & Co.','grid');
   // Deliberately put the higher ID first. Reordering must not swap duplicate links.
@@ -34,7 +34,7 @@ async function checkLinks(page,url) {
   await page.keyboard.press('Escape');
   await page.waitForURL(url+'/#cafe-co');
   await page.locator('dialog[open]').waitFor({state:'detached'});
-  for (const slug of ['youngla-2','bio-2','東京','project','bio']) {
+  for (const slug of ['youngla-2','bio-2','project','project-2','bio']) {
     await page.keyboard.press('ArrowDown');
     await page.waitForFunction(s=>decodeURIComponent(location.hash)==='#'+s,slug);
   }

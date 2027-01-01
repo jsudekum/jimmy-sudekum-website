@@ -81,7 +81,7 @@ export function createTraffic(dataDir,{lookup}={}) {
     const names=new Intl.DisplayNames(['en'],{type:'region'});
     const place=v=>{
       let country=v.country;
-      try { country=names.of(v.country); } catch {}
+      try { country=names.of(v.country); } catch { /* Keep the stored country code. */ }
       return [v.city,v.region,country].filter(Boolean).join(', ');
     };
     // Each list counts visitors (one person on one day), not page loads.
