@@ -1,7 +1,10 @@
 import {source} from './media.mjs';
+// Variable specifier: the vendored bundle has no types and checkJs would
+// otherwise type-check the minified file itself. Runtime URL is unchanged.
+const HLS_URL='./vendor/hls.light.min.mjs';
 
-const viewer=document.querySelector('#viewer');
-const screen=viewer.querySelector('.screen');
+const viewer=/** @type {HTMLDialogElement} */ (document.querySelector('#viewer'));
+const screen=/** @type {HTMLElement} */ (viewer.querySelector('.screen'));
 const credits=viewer.querySelector('dl');
 let hls, origin, active, gesture, closing, byKeyboard, lastKey=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -35,12 +38,12 @@ export function hideFilm() {
     viewer.close();
     viewer.classList.remove('closing');
     if (byKeyboard) origin?.focus({preventScroll:true});
-    else document.activeElement?.blur();
+    else /** @type {HTMLElement|null} */ (document.activeElement)?.blur();
   },reduced.matches?0:300);
 }
 
 async function play(project,media) {
-  const player=document.createElement(media.type==='embed'?'iframe':'video');
+  const player=/** @type {HTMLIFrameElement & HTMLVideoElement} */ (document.createElement(media.type==='embed'?'iframe':'video'));
   player.title=project.title;
   const failed=()=>{
     if (!player.isConnected) return;
@@ -77,7 +80,7 @@ async function play(project,media) {
     // Prefer Media Source Extensions there. Safari handles HLS natively.
     if (media.type==='hls' && (window.MediaSource || !player.canPlayType('application/vnd.apple.mpegurl'))
         && !(/Apple/.test(navigator.vendor) && player.canPlayType('application/vnd.apple.mpegurl'))) {
-      const {default:Hls}=await import('./vendor/hls.light.min.mjs');
+      const {default:Hls}=/** @type {{default:{new(config?:{maxBufferLength?:number}):{on:Function,loadSource:Function,attachMedia:Function,destroy:Function},isSupported:()=>boolean,Events:{ERROR:string}}}} */ (await import(HLS_URL));
       if (!player.isConnected) return;
       if (!Hls.isSupported()) { player.src=media.url; player.play().catch(()=>{}); return; }
       hls=new Hls({maxBufferLength:30});
@@ -99,7 +102,7 @@ export function showFilm(project,button) {
   active=project.id;
   origin=button;
   const media=source(project.film);
-  if (media.type==='hls') import('./vendor/hls.light.min.mjs').catch(()=>{});
+  if (media.type==='hls') import(HLS_URL).catch(()=>{});
   let playButton=null;
   if (media.type==='embed' && media.provider==='vimeo') {
     // The project click is the user's activation; create Vimeo's autoplay iframe now.
@@ -124,7 +127,7 @@ export function showFilm(project,button) {
     line.append(term,' ',value);
     credits.append(line);
   }
-  const about=viewer.querySelector('.description');
+  const about=/** @type {HTMLElement} */ (viewer.querySelector('.description'));
   about.textContent=project.description || '';
   about.hidden=!project.description;
   if (!viewer.open) viewer.showModal();
@@ -134,12 +137,12 @@ export function showFilm(project,button) {
 
 viewer.addEventListener('cancel',event=>{event.preventDefault(); dismiss();});
 viewer.addEventListener('click',event=>{
-  if (!event.composedPath().some(el=>el===screen || el.className==='description')) dismiss();
+  if (!event.composedPath().some(el=>el===screen || /** @type {Element} */ (el).className==='description')) dismiss();
 });
-viewer.addEventListener('touchstart',e=>{
-  gesture=e.touches.length===1 && !e.target.closest('video, iframe') ? e.touches[0] : null;
+viewer.addEventListener('touchstart',/** @param {TouchEvent} e */ e=>{
+  gesture=e.touches.length===1 && !/** @type {Element} */ (e.target).closest('video, iframe') ? e.touches[0] : null;
 },{passive:true});
-viewer.addEventListener('touchend',e=>{
+viewer.addEventListener('touchend',/** @param {TouchEvent} e */ e=>{
   if (!gesture || viewer.scrollTop>0) return;
   const end=e.changedTouches[0], dy=end.clientY-gesture.clientY;
   if (dy>65 && dy>Math.abs(end.clientX-gesture.clientX)*1.35) dismiss();

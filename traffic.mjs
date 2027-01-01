@@ -21,7 +21,7 @@ async function geoLookup() {
     const city=set('city'), asn=set('asn');
     return ip=>{
       const family=ip.includes(':')?'v6':'v4';
-      const place=city[family].get(ip), network=asn[family].get(ip);
+      const place=/** @type {Record<string,string>|null} */ (city[family].get(ip)), network=/** @type {Record<string,string>|null} */ (asn[family].get(ip));
       return {city:place?.city, region:place?.state1, country:place?.country_code, org:network?.autonomous_system_organization};
     };
   } catch (e) {
@@ -30,6 +30,7 @@ async function geoLookup() {
   }
 }
 
+/** @param {string} dataDir @param {{lookup?:Function}} [options] */
 export function createTraffic(dataDir,{lookup}={}) {
   const path=join(dataDir,'traffic.jsonl'), keyPath=join(dataDir,'traffic.key');
   if (!existsSync(keyPath)) writeFileSync(keyPath,randomBytes(32),{mode:0o600});

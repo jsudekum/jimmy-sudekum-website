@@ -184,7 +184,7 @@ async function check(name) {
       } else await mobile.evaluate(([from,to])=>{
         const target=document.elementFromPoint(120,from);
         for (const [name,y] of [['touchstart',from],['touchmove',to],['touchend',to]]) {
-          const e=/** @type {any} */(new Event(name,{bubbles:true,cancelable:true}));
+          const e=/** @type {Event & {changedTouches:{clientY:number,clientX:number}[],touches:{clientY:number,clientX:number}[]}} */ (new Event(name,{bubbles:true,cancelable:true}));
           e.changedTouches=[{clientY:y,clientX:120}];
           e.touches=name==='touchend'?[]:e.changedTouches;
           target.dispatchEvent(e);

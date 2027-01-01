@@ -102,7 +102,7 @@ function draw(focusId) {
     });
     list.append(section);
   }
-  if (focusId) document.querySelector('[data-id="'+focusId+'"] .name')?.focus();
+  if (focusId) /** @type {HTMLElement|null} */ (document.querySelector('[data-id="'+focusId+'"] .name'))?.focus();
   changed();
 }
 function paint(result,resume=false) {
@@ -277,7 +277,7 @@ $('#remove').onclick=()=>{
 form.onsubmit=event=>{
   event.preventDefault();
   if (uploading) return;
-  const p=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,v.trim()]));
+  const p=/** @type {Record<string,unknown>} */ (Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,String(v).trim()])));
   p.id=editing?.id || crypto.randomUUID();
   p.focus=Number(p.focus); p.year=Number(p.year || 0);
   // Publish date and duration are generated metadata, not Editor fields.
@@ -357,12 +357,12 @@ $('#backupFile').onchange=async()=>{
 function showPage(name) {
   const pages={projects:$('#projectsPage'),design:design?.page,seo:$('#seoPage'),traffic:$('#trafficPage')};
   for (const [key,page] of Object.entries(pages)) if (page) page.hidden=key!==name;
-  for (const button of document.querySelectorAll('.page-tab'))
+  for (const button of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.page-tab')))
     button.setAttribute('aria-pressed',String(button.dataset.page===name));
   if (name==='design') design?.refresh();
   if (name==='traffic') loadTraffic?.();
 }
-for (const button of document.querySelectorAll('.page-tab'))
+for (const button of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.page-tab')))
   button.onclick=()=>showPage(button.dataset.page);
 $('#preview').onclick=()=>{
   draft=enrichContent(draft);
@@ -373,7 +373,7 @@ $('#preview').onclick=()=>{
 };
 addEventListener('message',event=>{
   if (review.open && event.origin===location.origin && event.source===$('iframe').contentWindow && event.data?.ready)
-    event.source.postMessage({draft},location.origin);
+    event.source.postMessage({draft},{targetOrigin:location.origin});
 });
 $('#endPreview').onclick=()=>review.close();
 review.onclose=()=>{$('iframe').src='about:blank';};
