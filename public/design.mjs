@@ -3,8 +3,8 @@ const FONTS={Bricolage:'Bricolage,Arial,sans-serif',Helvetica:'"Helvetica Neue",
 const F=[ // key, label, type, default, min, max, step
   ['headingFont','Heading font','font','Bricolage'],['bodyFont','Body font','font','Bricolage'],
   ['paper','Light background','color','#f3ede2'],['ink','Dark background and text','color','#0b0b0b'],['accent','Accent','color','#cd4828'],
-  ['titleSize','Project title size (%)','range',100,60,160,5],['titleWeight','Project title weight','range',200,200,800,50],['titleCase','Project titles in capitals','check',true],
-  ['creditSize','Agency name size on Home (%)','range',100,60,200,5],['creditWeight','Agency name weight','range',550,200,800,50],['headlineSize','Bio headline size (%)','range',100,60,160,5],['headlineWeight','Bio headline weight','range',300,200,800,50],
+  ['titleSize','Project title size (%)','range',100,60,160,5],['titleWeight','Project title weight','range',280,200,800,10],['titleCase','Project titles in capitals','check',true],
+  ['creditSize','Agency name size on Home (%)','range',100,60,200,5],['creditWeight','Agency name weight','range',480,200,800,10],['headlineSize','Bio headline size (%)','range',100,60,160,5],['headlineWeight','Bio headline weight','range',300,200,800,10],
   ['bioSize','Bio text size (%)','range',100,60,160,5],['archiveSize','“More Work” heading size (%)','range',100,60,160,5],['tileSize','More Work title size (%)','range',100,60,160,5],['linkSize','Navigation link size (%)','range',100,60,160,5]
 ];
 function value(style,[key,,type,def,min,max]) {

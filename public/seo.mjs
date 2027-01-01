@@ -41,6 +41,13 @@ export function enrichContent(input) {
   content.headline ||= '';
   content.bio ||= '';
   content.seo = {...seoDefaults, ...(content.seo || {})};
+  // Design v2: 100% on every size slider is the measured typographic system.
+  if ((content.style?.styleVersion || 0) < 2) {
+    const sizes={titleSize:100,creditSize:100,headlineSize:100,bioSize:100,archiveSize:100,tileSize:100,linkSize:100};
+    const weights={titleWeight:280,creditWeight:480,headlineWeight:300};
+    content.style={...(content.style||{}),...sizes,...weights,styleVersion:2};
+    if (content.style.mobile) content.style.mobile={...content.style.mobile,...sizes,...weights};
+  }
   for (const [name,value] of Object.entries(content.seo))
     if (typeof value === 'string') content.seo[name] = value.trim();
   for (const [name,value] of Object.entries(seoDefaults))
@@ -53,6 +60,8 @@ export function enrichContent(input) {
       if (project[name] === undefined || project[name] === '' || project[name] === 0) project[name] = value;
     if (!project.description || /this is only a test/i.test(project.description))
       project.description = known.description || '';
+    if (typeof project.title==='string') project.title=project.title.replace(/\s*×\s*/g,'×').replace(/\bDoordash\b/g,'DoorDash');
+    if (typeof project.client==='string') project.client=project.client.replace(/\s*×\s*/g,'×').replace(/\bDoordash\b/g,'DoorDash');
     project.role ||= 'Editor';
     project.client ||= project.agency || '';
     project.slug = slugify(project.slug || known.slug || project.title);
