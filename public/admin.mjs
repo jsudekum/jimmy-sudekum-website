@@ -1,5 +1,5 @@
 import {validate, placements} from './media.mjs';
-import {enrichContent} from './seo.mjs';
+import {enrichContent,slugify} from './seo.mjs';
 
 import {designPage} from '/design.mjs';
 import {trafficPage} from './traffic-view.mjs';
@@ -9,7 +9,7 @@ const field=name=>form.elements.namedItem(name);
 const about={headline:$('#headline'),bio:$('#bioText'),email:$('#email')};
 const seoFields={title:$('#seoTitle'),description:$('#seoDescription'),image:$('#seoImage'),specialties:$('#seoSpecialties'),linkedin:$('#seoLinkedin'),instagram:$('#seoInstagram'),vimeo:$('#seoVimeo'),youtube:$('#seoYoutube'),resume:$('#seoResume')};
 const sessionKey='portfolio-draft';
-let saved,draft,dirty=false,editing=null,uploading=false;
+let saved,draft,dirty=false,editing=null,uploading=false,metadataUploadDate='',metadataDuration=0;
 function el(tag,text,cls) {
   const node=document.createElement(tag);
   if (text) node.textContent=text;
@@ -148,11 +148,11 @@ function crop() {
   if (ok && image.getAttribute('src')!==poster) image.src=poster;
   image.style.objectPosition=field('focus').value+'% center';
 }
-for (const [name,label,hint] of [
-  ['film','Film link','Paste a YouTube, Vimeo or direct video link.'],
-  ['poster','Cover image','Choose a landscape JPG, PNG or WebP.'],
-  ['loop','Video loop link (optional)','Paste a direct .mp4 or .webm link, such as one from Cloudflare R2. Leave blank to use the cover image.'],
-  ['loopPhone','Phone loop link (optional, 9:16)','A vertical .mp4 or .webm for tall screens. Leave blank to crop the main loop.']
+for (const [name,label,hint,slot] of [
+  ['film','Video link','Paste a YouTube, Vimeo or direct video link. Blank fields below fill from the source when available.','#mediaVideo'],
+  ['loop','Video loop link (16:9, optional)','Paste a direct .mp4 or .webm link, such as one from Cloudflare R2. Leave blank to use the cover image.','#mediaLoops'],
+  ['loopPhone','Video loop link (9:16, optional)','A vertical .mp4 or .webm for tall screens. Leave blank to crop the main loop.','#mediaLoops'],
+  ['poster','Cover image','Choose a landscape JPG, PNG or WebP.','#mediaPoster']
 ]) {
   const text=el('label',label),input=el('input'),file=el('input'),line=el('div','','upload');
   text.htmlFor=input.id=input.name=name;
@@ -186,7 +186,7 @@ for (const [name,label,hint] of [
   };
   line.append(input);
   if (name==='poster') line.append(choose,file);
-  $('#media').append(text,line,el('p',hint,'note'));
+  $(slot).append(text,line,el('p',hint,'note'));
 }
 field('focus').oninput=crop;
 field('poster').onchange=crop;
@@ -199,37 +199,70 @@ function openProject(p) {
   for (const [key,value] of Object.entries(p || {focus:50,role:'Editor',year:''})) {
     if (field(key)) field(key).value=value;
   }
+  metadataUploadDate=p?.uploadDate || '';
+  metadataDuration=p?.duration || 0;
   crop();
   edit.showModal();
   edit.scrollTop=0;
-  field('title').focus();
+  field('film').focus();
 }
-// Fill the cover from the film's own thumbnail (YouTube and Vimeo).
-async function thumbnail(replace) {
-  const film=$('#film').value.trim(), poster=$('#poster');
-  if (!film || (!replace && poster.value)) return;
-  let found='';
-  const yt=film.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts)\/)([\w-]{11})/);
+// Fill blank project fields from the video source. Existing edits always win;
+// clear a field and use the fill button to replace it from the source.
+let metadataRequest=0;
+function fillBlank(name,value,filled,label) {
+  const input=field(name);
+  if (!input || !value || input.value.trim()) return;
+  input.value=value;
+  filled.push(label);
+}
+async function autofillFromVideo(replaceCover=false) {
+  const video=field('film').value.trim();
+  if (!video) return;
+  const request=++metadataRequest;
+  $('#feedback').textContent='Reading video details…';
   try {
-    if (yt) {
-      const base='https://i.ytimg.com/vi/'+yt[1]+'/';
-      const big=new Image();
-      big.src=base+'maxresdefault.jpg';
-      await big.decode().catch(()=>{});
-      found=big.naturalWidth>120?big.src:base+'hqdefault.jpg';
-    } else if (film.includes('vimeo.com')) {
-      const res=await fetch('https://vimeo.com/api/oembed.json?width=1920&url='+encodeURIComponent(film));
-      found=(await res.json()).thumbnail_url || '';
+    const meta=await api('metadata','POST',{url:video});
+    if (request!==metadataRequest || field('film').value.trim()!==video) return;
+    const filled=[];
+    fillBlank('title',meta.title,filled,'project name');
+    if (meta.agency) {
+      fillBlank('agencyLabel','Agency',filled,'first credit label');
+      fillBlank('agency',meta.agency,filled,'first credit');
     }
-  } catch { /* Reported below. */ }
-  if (film!==$('#film').value.trim()) return;
-  if (found) { poster.value=found; poster.dispatchEvent(new Event('input',{bubbles:true})); crop(); }
-  else $('#feedback').textContent='No thumbnail found for that link. Add a cover image instead.';
+    if (meta.director) {
+      fillBlank('directorLabel','Director',filled,'second credit label');
+      fillBlank('director',meta.director,filled,'second credit');
+    }
+    fillBlank('description',meta.description,filled,'description');
+    fillBlank('client',meta.client,filled,'client');
+    fillBlank('role','Editor',filled,'role');
+    fillBlank('slug',meta.title?slugify(meta.title):'',filled,'URL slug');
+    fillBlank('year',meta.year||'',filled,'year');
+    fillBlank('seoTitle',meta.title?meta.title+' | Edited by Jimmy Sudekum':'',filled,'search title');
+    fillBlank('seoDescription',(meta.description||'').slice(0,360),filled,'search description');
+    fillBlank('alt',meta.title?meta.title+', edited by Jimmy Sudekum':'',filled,'cover alt text');
+    if (replaceCover && meta.poster) {
+      field('poster').value=meta.poster;
+      filled.push('cover image');
+    } else fillBlank('poster',meta.poster,filled,'cover image');
+    if (!metadataUploadDate && meta.uploadDate) metadataUploadDate=meta.uploadDate;
+    if (!metadataDuration && meta.duration) metadataDuration=meta.duration;
+    crop();
+    $('#feedback').textContent=filled.length
+      ? 'Filled '+filled.join(', ')+' from the video source. Review before saving.'
+      : 'No blank fields could be filled from that video source.';
+  } catch (e) {
+    if (request===metadataRequest) $('#feedback').textContent=e.message+' Fill the fields manually.';
+  }
 }
-form.addEventListener('change',e=>{if(e.target.id==='film') thumbnail(false);});
-const grab=el('button','Use film thumbnail');
+form.addEventListener('change',e=>{if(e.target.id==='film') autofillFromVideo(false);});
+const fillFromVideo=el('button','Fill blank fields from video link');
+fillFromVideo.type='button';
+fillFromVideo.onclick=()=>autofillFromVideo(false);
+$('#film').closest('div').append(fillFromVideo);
+const grab=el('button','Use video thumbnail');
 grab.type='button';
-grab.onclick=()=>thumbnail(true);
+grab.onclick=()=>autofillFromVideo(true);
 $('#poster').closest('div').append(grab);
 $('#add').onclick=()=>openProject(null);
 $('#cancel').onclick=()=>edit.close();
@@ -248,7 +281,7 @@ form.onsubmit=event=>{
   p.focus=Number(p.focus); p.year=Number(p.year || 0);
   // Publish date and duration are generated metadata, not Editor fields.
   // Preserve existing values when a project is saved.
-  p.uploadDate=editing?.uploadDate || ''; p.duration=editing?.duration || 0;
+  p.uploadDate=metadataUploadDate; p.duration=metadataDuration;
   const issue=validate({...saved.content,projects:[p]});
   if (issue) { $('#feedback').textContent=issue; return; }
   if (editing && p.place===editing.place) draft.projects[draft.projects.indexOf(editing)]=p;
