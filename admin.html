@@ -18,7 +18,7 @@
   <header class="top">
     <div class="wrap">
       <a class="brand" href="/" target="_blank" rel="noopener">Jimmy Sudekum<span>.</span></a>
-      <nav hidden><span id="status" role="status"></span><button id="seoOpen" type="button">SEO</button><button id="trafficOpen">Traffic</button><button id="preview">Preview</button><button class="primary" id="publish" disabled>Publish</button></nav>
+      <nav hidden><span id="status" role="status"></span><button class="page-tab" data-page="projects" type="button" aria-pressed="true">Projects</button><button class="page-tab" data-page="design" type="button" aria-pressed="false">Design</button><button class="page-tab" data-page="seo" type="button" aria-pressed="false">SEO</button><button class="page-tab" data-page="traffic" type="button" aria-pressed="false">Traffic</button><button id="preview">Preview</button><button class="primary" id="publish" disabled>Publish</button></nav>
     </div>
   </header>
   <main class="wrap">
@@ -29,6 +29,7 @@
     </form>
     <div id="error" role="alert" hidden></div>
     <div id="studio" hidden>
+      <section id="projectsPage">
       <div class="heading"><h1>Projects</h1><button class="dark" id="add">+ Add project</button></div>
       <p class="note">Use the arrows to reorder. Choose where each film appears, then publish your changes.</p>
       <div id="groups"></div>
@@ -37,6 +38,7 @@
         <label>Headline<textarea id="headline" maxlength="250" rows="2" required></textarea></label>
         <label>Bio<textarea id="bioText" maxlength="2500" rows="5"></textarea></label>
         <label>Email<input id="email" type="email" maxlength="254" autocomplete="email"></label>
+      </section>
       </section>
       <section class="details" id="seoPage" hidden>
         <h1>SEO</h1>
@@ -50,6 +52,11 @@
         <label>Vimeo URL<input id="seoVimeo" maxlength="2048" inputmode="url"></label>
         <label>YouTube URL<input id="seoYoutube" maxlength="2048" inputmode="url"></label>
         <label>Resume URL<input id="seoResume" maxlength="2048" inputmode="url"></label>
+      </section>
+      <section id="trafficPage" hidden>
+        <div class="heading"><h1 id="trafficTitle">Traffic</h1><select aria-label="Time range"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></div>
+        <div class="report"></div>
+        <p class="note">Your own visits are left out once you have signed in on that device. Locations are estimates. <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a></p>
       </section>
       <footer><button id="discard" disabled>Discard changes</button><button id="restore" hidden>Restore previous version</button><button id="logout" hidden>Sign out</button></footer>
     </div>
@@ -96,11 +103,6 @@
         <button class="dark" id="save">Save to draft</button>
       </div>
     </form>
-  </dialog>
-  <dialog id="traffic" aria-labelledby="trafficTitle">
-    <header><h2 id="trafficTitle">Traffic</h2><select aria-label="Time range"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select><button id="trafficClose" class="dark">Close</button></header>
-    <div class="report"></div>
-    <p class="note">Your own visits are left out once you have signed in on that device. Locations are estimates. <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a></p>
   </dialog>
   <dialog id="review" aria-label="Preview">
     <header><strong>Draft preview</strong><button id="endPreview" class="dark">Back to editor</button></header>

@@ -53,10 +53,10 @@ function changed() {
     else sessionStorage.removeItem(sessionKey);
   } catch { /* Private browsing may disable storage. The draft still works in memory. */ }
 }
-let refreshDesign;
+let design,loadTraffic;
 function draw(focusId) {
-  refreshDesign ||= designPage(()=>draft,changed);
-  refreshDesign();
+  design ||= designPage(()=>draft,changed);
+  design.refresh();
   const list=$('#groups');
   list.replaceChildren();
   for (const [place,label] of Object.entries(placements)) {
@@ -319,18 +319,16 @@ $('#logout').onclick=async()=>{
     location.reload();
   } catch(e){error(e.message);}
 };
-$('#seoOpen').onclick=()=>{
-  const page=$('#seoPage'), opening=page.hidden;
-  page.hidden=!opening;
-  page.classList.remove('off');
-  for (const el of $('#studio').children)
-    if (el!==page && el.tagName!=='FOOTER') el.classList.toggle('off',opening);
-  const design=document.querySelector('.design');
-  if (design) design.hidden=true;
-  for (const btn of document.querySelectorAll('header nav button'))
-    if (btn.textContent==='Projects' && btn!==$('#seoOpen')) btn.textContent='Design';
-  $('#seoOpen').textContent=opening?'Projects':'SEO';
-};
+function showPage(name) {
+  const pages={projects:$('#projectsPage'),design:design?.page,seo:$('#seoPage'),traffic:$('#trafficPage')};
+  for (const [key,page] of Object.entries(pages)) if (page) page.hidden=key!==name;
+  for (const button of document.querySelectorAll('.page-tab'))
+    button.setAttribute('aria-pressed',String(button.dataset.page===name));
+  if (name==='design') design?.refresh();
+  if (name==='traffic') loadTraffic?.();
+}
+for (const button of document.querySelectorAll('.page-tab'))
+  button.onclick=()=>showPage(button.dataset.page);
 $('#preview').onclick=()=>{
   draft=enrichContent(draft);
   const issue=validate(draft);
@@ -347,5 +345,5 @@ review.onclose=()=>{$('iframe').src='about:blank';};
 addEventListener('beforeunload',event=>{
   if (dirty || uploading) { event.preventDefault(); event.returnValue=true; }
 });
-trafficPage(api);
+loadTraffic=trafficPage(api);
 load();
