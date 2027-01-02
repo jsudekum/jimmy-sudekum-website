@@ -108,10 +108,11 @@ export function showFilm(project,button) {
   play(project,media);
   viewer.querySelector('h2').textContent=project.title;
   credits.replaceChildren();
-  for (const [key,text] of [['Project',project.title],[project.agencyLabel || 'Agency',project.agency],[project.directorLabel || 'Director',project.director]]) {
+  const agency=project.agency && project.agency.toLowerCase()!==String(project.client||'').toLowerCase() ? project.agency : '';
+  for (const [key,text] of [['Client',project.client],[project.agencyLabel || 'Agency',agency],[project.directorLabel || 'Director',project.director]]) {
     if (!text) continue;
     const line=document.createElement('div'), term=document.createElement('dt'), value=document.createElement('dd');
-    term.textContent=key+':';
+    term.textContent=key;
     value.textContent=text;
     line.append(term,' ',value);
     credits.append(line);
