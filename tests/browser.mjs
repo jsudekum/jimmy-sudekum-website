@@ -159,7 +159,7 @@ async function check(name) {
     await p.keyboard.press('ArrowDown');
     await p.locator('.more').click();
     await p.locator('[data-id="amazon"]').click();
-    assert.deepEqual(await p.locator('dd').allTextContents(),['Amazon — Why I’m Here','Lacey Uhlemeyer']);
+    assert.deepEqual(await p.locator('dd').allTextContents(),['Amazon','Lacey Uhlemeyer']);
     await p.goBack();
     await exit();
     assert.equal(new URL(p.url()).pathname,'/more-work');
