@@ -142,7 +142,7 @@ async function check(name) {
     await p.keyboard.press('ArrowDown');
     await waitSlide('[data-id="youngla"]');
     await p.locator('[data-id="youngla"]').click();
-    assert.deepEqual(await p.locator('dt').allTextContents(),['Project:','Agency:','Director:']);
+    assert.deepEqual(await p.locator('dt').allTextContents(),['Client','Agency','Director']);
     assert.deepEqual(await p.locator('dd').allTextContents(),['YoungLA','WolfPak Films','Jimmy Derner']);
     assert.equal(await p.locator('dialog a').count(),0);
     assert.ok(await p.locator('dl').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
