@@ -16,7 +16,7 @@ export function source(raw) {
     const i = parts.findIndex(s => /^\d+$/.test(s));
     if (i < 0) return null;
     const secret = url.searchParams.get('h') || parts[i+1];
-    const video = new URL('https://player.vimeo.com/video/'+parts[i]+'?autoplay=1&playsinline=1&dnt=1&title=0&byline=0&portrait=0');
+    const video = new URL('https://player.vimeo.com/video/'+parts[i]+'?autoplay=1&playsinline=1&dnt=1&title=0&byline=0&portrait=0&transparent=0');
     if (secret && /^[\w-]+$/.test(secret)) video.searchParams.set('h',secret);
     return {type:'embed', provider:'vimeo', url:video.href};
   }
