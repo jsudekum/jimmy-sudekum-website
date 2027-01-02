@@ -14,6 +14,7 @@ button,a { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
 button { background:none; color:inherit; font:inherit; text-align:left; padding:0; border:0; cursor:pointer; }
 a { color:inherit; text-underline-offset:.11em; text-decoration-thickness:.075em; }
 :focus-visible { outline:3px solid var(--accent); outline-offset:5px; }
+.panel:focus { outline:none; }
 .sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 #deck, .panel, .cover-button, .card-media, .caption, .shade { position:absolute; inset:0; width:100%; height:100%; }
 #deck { position:fixed; height:100vh; height:100dvh; overflow:hidden; overscroll-behavior:none; isolation:isolate; }
@@ -85,6 +86,7 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 @media (hover:hover) and (pointer:fine) { .client-marquee:hover .client-track { animation-play-state:paused; } }
 .logo-link { display:flex; align-items:center; flex:none; }
 .logo-link:focus-visible { outline:3px solid var(--accent); outline-offset:5px; }
+.panel:focus { outline:none; }
 .client-group { display:flex; align-items:center; gap:clamp(3rem,5vw,6.5rem); padding-right:clamp(3rem,5vw,6.5rem); }
 .client-group img { flex:none; width:auto; max-width:190px; object-fit:contain; }
 .logo-nike { height:64px; translate:0 4px; } .logo-delta { height:27px; max-width:185px; translate:0 1px; } .logo-square-enix { height:26px; max-width:205px; translate:0 1px; } .logo-starbucks { height:46px; }
