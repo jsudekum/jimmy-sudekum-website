@@ -227,7 +227,7 @@ test('generated metadata truncates or falls back inside validation limits', () =
   assert.equal(enriched.seo.title.length<=160,true);
   assert.equal(enriched.seo.description.length<=320,true);
   assert.equal(enriched.seo.specialties.length<=600,true);
-  assert.equal(enriched.seo.image,'https://jimmysudekum.com/social-card.png');
+  assert.equal(enriched.seo.image,'https://jimmysudekum.com/social-card.png?v=2');
   assert.equal(enriched.seo.linkedin,'https://www.linkedin.com/in/jimmy-sudekum/');
   assert.equal(enriched.seo.vimeo,'');
   assert.equal(enriched.seo.youtube,'');
@@ -251,6 +251,12 @@ test('generated metadata truncates or falls back inside validation limits', () =
   assert.equal(filled.projects[0].duration,886);
   assert.equal(filled.projects[0].uploadDate,'2024-03-01');
   assert.ok(filled.projects[0].seoDescription.length<=360);
+
+  // Stored content pointing at the unversioned share card migrates to the
+  // cache-busted URL so link previews fetch the corrected image.
+  const oldCard=structuredClone(example);
+  oldCard.seo={...(oldCard.seo || {}),image:'https://jimmysudekum.com/social-card.png'};
+  assert.equal(enrichContent(oldCard).seo.image,'https://jimmysudekum.com/social-card.png?v=2');
 
   // Malformed shapes never throw in enrichment; publishing still rejects
   // them, while startup repair drops the corrupt entry.

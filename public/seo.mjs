@@ -32,7 +32,7 @@ const projectDefaults = {
 export const seoDefaults = {
   title:'Jimmy Sudekum | Video Editor for Brands, Commercials & Games',
   description:'Jimmy Sudekum is a video editor for commercials, branded films, social campaigns, documentaries, and games, with work for Nike, Amazon, Starbucks, DoorDash, Delta, ESPN, Riot Games, and Square Enix.',
-  image:'https://jimmysudekum.com/social-card.png',
+  image:'https://jimmysudekum.com/social-card.png?v=2',
   specialties:'Commercial editing, branded film, social campaigns, documentary editing, game trailers and documentary series, beauty commercials, sports commercials, fashion film',
   linkedin:'https://www.linkedin.com/in/jimmy-sudekum/',
   instagram:'https://www.instagram.com/villahouse/', vimeo:'', youtube:'', resume:''
@@ -77,7 +77,8 @@ export function enrichContent(input,{repair=false}={}) {
     content.email = email.length <= 254 && /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email) ? email : '';
   }
   content.seo = {...seoDefaults, ...(record(content.seo) ? content.seo : {})};
-  if (content.seo.image==='https://pub-ae5572eda34d4eb6aaef397990930509.r2.dev/cover_nike_ad.png')
+  if (content.seo.image==='https://pub-ae5572eda34d4eb6aaef397990930509.r2.dev/cover_nike_ad.png' ||
+      content.seo.image==='https://jimmysudekum.com/social-card.png')
     content.seo.image=seoDefaults.image;
   for (const [name,max] of [['title',160],['description',320],['specialties',600]])
     content.seo[name] = truncate(text(content.seo[name]) || seoDefaults[name],max);
