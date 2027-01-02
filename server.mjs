@@ -119,8 +119,8 @@ function applyMeta(html,{title,description,url,image,imageAlt='',type='website',
   set(/<meta property="og:url" content="[^"]*">/,'<meta property="og:url" content="'+escape(url)+'">');
   set(/<meta property="og:image" content="[^"]*">/,'<meta property="og:image" content="'+escape(absolute(image))+'">');
   const alt=imageAlt||'Jimmy Sudekum, video editor';
-  html=html.replace('</head>','<meta property="og:image:alt" content="'+escape(alt)+'">'
-    +(image?.includes('social-card')?'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">':'')
+  set(/<meta property="og:image:alt" content="[^"]*">/,'<meta property="og:image:alt" content="'+escape(alt)+'">');
+  html=html.replace('</head>',(image?.includes('social-card')?'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">':'')
     +'<meta name="twitter:image:alt" content="'+escape(alt)+'"></head>');
   set(/<meta name="twitter:title" content="[^"]*">/,'<meta name="twitter:title" content="'+escape(title)+'">');
   set(/<meta name="twitter:description" content="[^"]*">/,'<meta name="twitter:description" content="'+escape(description)+'">');
@@ -137,7 +137,7 @@ function projectPage(content,project) {
   const embed=media?.type==='embed'
     ? '<iframe src="'+escape(media.url.replace('autoplay=1','autoplay=0'))+'" title="'+escape(project.title)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="eager"></iframe>'
     : '<video controls playsinline preload="metadata" poster="'+escape(project.poster)+'"><source src="'+escape(project.film)+'"></video>';
-  const credits=[['Client',project.client],['Role',project.role],[project.agencyLabel||'Agency',project.agency===project.client?'':project.agency],
+  const credits=[['Client',project.client],[project.agencyLabel||'Agency',project.agency===project.client?'':project.agency],
     [project.directorLabel||'Director',project.director]]
     .filter(([,value])=>value).map(([label,value])=>'<div><dt>'+escape(label)+'</dt> <dd>'+escape(value)+'</dd></div>').join('');
   const schema={'@context':'https://schema.org','@graph':[personSchema(content),...(project.uploadDate?[{
@@ -148,16 +148,17 @@ function projectPage(content,project) {
     contentUrl:media?.type!=='embed'?absolute(project.film):undefined,
     creator:{'@id':origin+'/#jimmy-sudekum'},editor:{'@id':origin+'/#jimmy-sudekum'}
   }]:[])]};
-  let html=template.replace('</head>','<meta name="theme-color" content="#f3ede2"></head>');
+  let html=template.replace('<meta name="theme-color" content="#f3ede2">','<meta name="theme-color" content="#0b0b0b">')
+    .replace(/<script type="module" src="\/site\.mjs"><\/script>/,'');
   html=applyMeta(html,{title:project.seoTitle,description:project.seoDescription,url,
     image:project.poster,imageAlt:project.alt,type:'video.other',schema});
   const body=`<main class="project-page">
     <header><a href="/">Jimmy Sudekum<span>.</span> Editor.</a><a href="/more-work">More Work</a></header>
     <article>
-      <h1>${escape(project.title)}</h1>
       <div class="project-screen">${embed}</div>
-      <p class="project-description">${escape(project.description)}</p>
       <dl>${credits}</dl>
+      <h1>${escape(project.title)}</h1>
+      <p class="project-description">${escape(project.description)}</p>
     </article>
     <nav aria-label="More projects">
       ${prev?`<a href="/work/${prev.slug}">← ${escape(prev.title)}</a>`:'<span></span>'}
@@ -171,7 +172,7 @@ const fail = (status,message) => { throw Object.assign(new Error(message),{statu
 
 function send(res,status,body,type='application/json',req=null) {
   const text=typeof body === 'string' ? body : JSON.stringify(body);
-  const headers={'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store'};
+  const headers={'Content-Type':type+'; charset=utf-8','Cache-Control':type==='text/html'?'public, max-age=0, must-revalidate':'no-store'};
   if (req?.headers['accept-encoding']?.includes('gzip') && text.length>1024) {
     const compressed=gzipSync(text);
     headers['Content-Encoding']='gzip';
@@ -347,7 +348,8 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       const token = /(?:^|; *)studio=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
       const loggedIn=(!password && here) || sessions.get(sessionHash(token))>Date.now();
       if (req.headers['x-forwarded-proto']==='https' || /** @type {{encrypted?:boolean}} */ (req.socket).encrypted)
-        res.setHeader('Strict-Transport-Security','max-age=31536000');
+        res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+        res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
       res.setHeader('X-Content-Type-Options','nosniff');
       res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
       res.setHeader('Content-Security-Policy',[
