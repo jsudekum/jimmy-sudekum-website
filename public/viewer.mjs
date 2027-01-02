@@ -6,7 +6,8 @@ const HLS_URL='./vendor/hls.light.min.mjs';
 const viewer=/** @type {HTMLDialogElement} */ (document.querySelector('#viewer'));
 const screen=/** @type {HTMLElement} */ (viewer.querySelector('.screen'));
 const credits=viewer.querySelector('dl');
-let hls, origin, active, gesture, closing, byKeyboard, lastKey=false;
+let hls, origin, active, gesture, closing, byKeyboard, lastKey=false, navHandler;
+export const setNavHandler=fn=>{navHandler=fn;};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 // Only keyboard users get a focus box. Mouse and touch never do.
 addEventListener('keydown',()=>{lastKey=true;},true);
@@ -60,6 +61,18 @@ async function play(project,media) {
   player.addEventListener('error',failed,{once:true});
   screen.replaceChildren(player);
   if (media.type==='embed') {
+    if (media.url.includes('player.vimeo.com')) {
+      const onMessage=event=>{
+        if (event.origin!=='https://player.vimeo.com' || event.source!==player.contentWindow) return;
+        let data=event.data;
+        try { data=typeof data==='string'?JSON.parse(data):data; } catch { return; }
+        if (data.event==='ready') player.contentWindow.postMessage(JSON.stringify({method:'addEventListener',value:'timeupdate'}),'https://player.vimeo.com');
+        if (data.event==='timeupdate' && data.data?.duration && data.data.duration-data.data.seconds<0.35)
+          player.contentWindow.postMessage(JSON.stringify({method:'pause'}),'https://player.vimeo.com');
+      };
+      addEventListener('message',onMessage);
+      player.addEventListener('load',()=>player.contentWindow?.postMessage(JSON.stringify({method:'addEventListener',value:'ready'}),'https://player.vimeo.com'),{once:true});
+    }
     player.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
     player.allowFullscreen=true;
     player.referrerPolicy='strict-origin-when-cross-origin';
@@ -146,9 +159,15 @@ export function showFilm(project,button) {
   viewer.scrollTop=0;
 }
 
+viewer.querySelector('.prev-film').addEventListener('click',()=>navHandler?.(-1,active));
+viewer.querySelector('.next-film').addEventListener('click',()=>navHandler?.(1,active));
+viewer.addEventListener('keydown',event=>{
+  if (event.key==='ArrowLeft') navHandler?.(-1,active);
+  if (event.key==='ArrowRight') navHandler?.(1,active);
+});
 viewer.addEventListener('cancel',event=>{event.preventDefault(); dismiss();});
 viewer.addEventListener('click',event=>{
-  if (!event.composedPath().some(el=>el===screen || /** @type {Element} */ (el).className==='description')) dismiss();
+  if (!event.composedPath().some(el=>el===screen || ['description','prev-film','next-film'].includes(/** @type {Element} */ (el).className))) dismiss();
 });
 viewer.addEventListener('touchstart',/** @param {TouchEvent} e */ e=>{
   gesture=e.touches.length===1 && !/** @type {Element} */ (e.target).closest('video, iframe') ? e.touches[0] : null;

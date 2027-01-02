@@ -117,7 +117,11 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 @keyframes conceal { to { opacity:0; transform:scale(.86) } }
 .feature, .tile, .exit { user-select:none; -webkit-user-select:none; }
 .cinema { width:100%; max-width:100%; margin:auto; }
-.screen { display:grid; place-items:center; position:relative; width:100%; aspect-ratio:16/9; background:black; }
+.screen { display:grid; place-items:center; position:relative; width:100%; aspect-ratio:16/9; background:#000; overflow:hidden; }
+.screen iframe { background:#000; height:calc(100% + 2px); margin-bottom:-2px; }
+.viewer-nav { position:fixed; top:max(14px,var(--top)); left:max(3vw,var(--left)); z-index:2; display:flex; gap:2em; }
+.viewer-nav button { min-height:44px; font-size:clamp(11px,.9vw,14px); font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--paper); }
+.viewer-nav button:hover { color:#e05a38; }
 .screen video,.screen iframe { position:absolute; inset:0; display:block; width:100%; height:100%; border:0; }
 .screen video { object-fit:contain; }
 .screen video:focus-visible { outline:2px solid #fff; outline-offset:3px; }
@@ -151,9 +155,10 @@ dd { font-weight:520; color:var(--paper); }
   #viewer { padding:max(9vh,var(--top)) 0 max(8vh,var(--bottom)); }
   #viewer dl, #viewer .viewer-title, #viewer .description { padding-inline:max(6.5vw,var(--left)); }
   .cinema { width:100%; }
-  dl { flex-wrap:wrap; justify-content:flex-start; gap:.75em 2em; padding-top:32px; font-size:11px; letter-spacing:.16em; white-space:normal; }
-  .viewer-title { font-size:calc(28px * var(--s-title,1)); margin-top:.7em; }
-  #viewer .description { margin-top:16px; font-size:16.5px; line-height:1.62; letter-spacing:-.01em; text-wrap:pretty; }
+  dl { flex-wrap:wrap; justify-content:flex-start; gap:.75em 2em; padding-top:24px; font-size:11px; letter-spacing:.16em; white-space:normal; }
+  .viewer-title { font-size:calc(28px * var(--s-title,1)); margin-top:18px; }
+  .viewer-nav { left:max(6.5vw,var(--left)); }
+  #viewer .description { margin-top:14px; font-size:16.5px; line-height:1.62; letter-spacing:-.01em; text-wrap:pretty; }
 }
 @media(max-height:510px) and (orientation:landscape) {
   .copy { width:76vw; }

@@ -1,5 +1,5 @@
 import {designCSS} from '/design.mjs';
-import {showFilm,hideFilm,isOpen} from './viewer.mjs';
+import {showFilm,hideFilm,isOpen,setNavHandler} from './viewer.mjs';
 import {validate} from './media.mjs';
 
 const $=s=>document.querySelector(s);
@@ -293,6 +293,11 @@ function init(data) {
   if (!look) document.head.append(look=Object.assign(document.createElement('style'),{id:'design'}));
   look.textContent=designCSS(data.style);
   projects=data.projects.filter(p=>p.place!=='hidden');
+  setNavHandler((dir,id)=>{
+    const i=projects.findIndex(p=>p.id===id);
+    const next=projects[(i+dir+projects.length)%projects.length];
+    if (next) location.hash='film/'+next.slug;
+  });
   nameLinks(projects);
   $('.grid').replaceChildren();
   for (const p of projects) card(p);
