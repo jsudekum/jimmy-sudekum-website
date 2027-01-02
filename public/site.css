@@ -185,3 +185,11 @@ dd { font-weight:300; }
 .project-description{max-width:72ch;font-size:clamp(19px,2vw,32px);font-weight:300;line-height:1.45;margin-top:clamp(28px,4vw,52px)}
 .project-page nav{max-width:1500px;margin:0 auto;font-size:clamp(16px,1.5vw,24px)}
 .grid article h2{font-size:clamp(24px,2.4vw,44px);letter-spacing:-.035em}.grid article p{margin-top:.6em;line-height:1.45;max-width:62ch}
+
+.scroll-cue { position:absolute; right:3vw; bottom:4vh; z-index:3; text-align:right; pointer-events:none; opacity:0; animation:cue-in .8s ease 1.8s both; }
+.scroll-cue span:first-child { display:block; font-size:13px; letter-spacing:.35em; font-weight:600; }
+.scroll-arrow { display:block; font-size:28px; line-height:1.2; color:var(--accent); animation:cue-bob 1.8s ease-in-out 2.6s infinite; }
+@keyframes cue-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+@keyframes cue-bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(8px); } }
+@media (max-width:700px) { .scroll-cue { right:6.5vw; bottom:5vh; } }
+@media (prefers-reduced-motion:reduce) { .scroll-cue { opacity:1; } }
