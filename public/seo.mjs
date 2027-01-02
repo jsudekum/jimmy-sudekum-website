@@ -11,14 +11,14 @@ const projectDefaults = {
   nikeafterdark:{slug:'nike-after-dark',client:'Nike',year:2026,uploadDate:'2026-01-01',duration:47,description:"I edited Nike's After Dark Tour Los Angeles film with Conscious Minds, following women runners through a red-lit night race. It is built around momentum, exhaustion, and the feeling of thousands of people deciding the night belongs to them."},
   addelta:{slug:'ad-delta-one',client:'Architectural Digest × Delta',year:2026,uploadDate:'2026-01-01',duration:90,description:"I edited this Architectural Digest and Delta One branded film for Condé Nast, following an interior designer through the suite, the meal, the sketchbook, and the cabin's shift from day to night. Luxury works better when you notice the details instead of announcing them."},
   youngla:{slug:'youngla',client:'YoungLA',duration:43,description:"I edited this YoungLA fashion film with WolfPak Films and director Jimmy Derner. Screen printing, reference photos, industrial rooms, and clothes being made by hand. Still one of the clearest examples of my taste."},
-  doordashespnstackingwins:{slug:'doordash-espn-stacking-wins',client:'DoorDash × ESPN',duration:30,description:"I edited this DoorDash and ESPN commercial with Conscious Minds and director Danielle LeFever. Kendrick Perkins and Malika Andrews argue food versus DashPass savings until Red Panda walks in balancing a tower of bowls."},
-  doordashespn:{slug:'doordash-espn-stacking-wins',client:'DoorDash × ESPN',duration:30,description:"I edited this DoorDash and ESPN commercial with Conscious Minds and director Danielle LeFever. Kendrick Perkins and Malika Andrews argue food versus DashPass savings until Red Panda walks in balancing a tower of bowls."},
+  doordashespnstackingwins:{slug:'doordash-espn-stacking-wins',client:'DoorDash × ESPN',duration:30,description:"I edited this DoorDash and ESPN commercial with West Productions and director Danielle LeFever. Kendrick Perkins and Malika Andrews argue food versus DashPass savings until Red Panda walks in balancing a tower of bowls."},
+  doordashespn:{slug:'doordash-espn-stacking-wins',client:'DoorDash × ESPN',duration:30,description:"I edited this DoorDash and ESPN commercial with West Productions and director Danielle LeFever. Kendrick Perkins and Malika Andrews argue food versus DashPass savings until Red Panda walks in balancing a tower of bowls."},
   insideff7rebirth:{slug:'inside-final-fantasy-vii-rebirth',client:'Square Enix',year:2024,uploadDate:'2024-03-01',duration:886,description:"I edited documentary episodes for Square Enix's Inside Final Fantasy VII Rebirth series, shaping interviews with the development team and voice cast. Final Fantasy VII was my favorite game growing up, so I cared about getting this one right."},
   kitsch:{slug:'kitsch-real-users',client:'Kitsch',year:2026,uploadDate:'2026-01-01',duration:30,description:"I edited this Kitsch television commercial with Team Win Studios and director Jarad Shannon. Real users talk about fine hair, ingredients, scent, and results they can see, without the usual beauty-ad fog."},
   eucerintextingmyderm:{slug:'eucerin-texting-my-derm',client:'Eucerin',year:2026,uploadDate:'2026-01-01',duration:30,description:"I edited this Eucerin Radiant Tone beauty commercial with Reframe. Nicole Richie texts dermatologist Dr. Nozile while getting red-carpet ready, turning a dark-spot product story into a slightly obsessive conversation."},
   yahoohalloween:{slug:'yahoo-halloween',client:'Yahoo',year:2026,uploadDate:'2026-10-19',duration:76,description:"I edited this vertical Yahoo Mail social film with Conscious Minds. Unread email, reply-all dread, costume-day confusion, and party guests without tickets become a small horror movie about modern communication."},
-  doordashespnhighfives:{slug:'doordash-espn-high-fives',client:'DoorDash × ESPN',duration:30,description:"I edited this DoorDash and ESPN commercial with Conscious Minds and director Danielle LeFever. Kendrick Perkins and Malika Andrews turn DashPass savings into an escalating office gift exchange that ends with sunglasses, high fives, and too much food."},
-  eucerindermservice:{slug:'eucerin-derm-service',client:'Eucerin',year:2026,uploadDate:'2026-01-01',duration:30,description:"I edited this Eucerin Radiant Tone commercial with Reframe. Nicole Richie finds a red Derm Service phone in her hotel suite and summons Dr. Nozile for the eye cream she forgot. Room service, but dermatology."},
+  doordashespnhighfives:{slug:'doordash-espn-high-fives',client:'DoorDash × ESPN',duration:30,description:"I edited this DoorDash and ESPN commercial with West Productions and director Danielle LeFever. Kendrick Perkins and Malika Andrews turn DashPass savings into an escalating office gift exchange that ends with sunglasses, high fives, and too much food."},
+  eucerindermservice:{slug:'eucerin-derm-service',client:'Eucerin',agency:'Reframe The World',year:2026,uploadDate:'2026-01-01',duration:30,description:"I edited this Eucerin Radiant Tone commercial with Reframe. Nicole Richie finds a red Derm Service phone in her hotel suite and summons Dr. Nozile for the eye cream she forgot. Room service, but dermatology."},
   amazonwhyimhere:{slug:'amazon-why-im-here',client:'Amazon',duration:90,description:"I edited this documentary-style Amazon branded film directed by Lacey Uhlemeyer. Warehouse and delivery employees talk about pride, school, family time, aging, and finding work that leaves room for a life."},
   amazon:{slug:'amazon-why-im-here',client:'Amazon',duration:90,description:"I edited this documentary-style Amazon branded film directed by Lacey Uhlemeyer. Warehouse and delivery employees talk about pride, school, family time, aging, and finding work that leaves room for a life."},
   espntjmaxx:{slug:'espn-tj-maxx-aliyah-boston',client:'ESPN × TJ Maxx',year:2024,uploadDate:'2024-05-01',duration:15,description:"I edited this ESPN and TJ Maxx sports fashion commercial featuring Aliyah Boston. Basketball, trophies, locker-room style, and a floral dress, all in service of expressing every part of who she is."},
@@ -113,6 +113,10 @@ export function enrichContent(input,{repair=false}={}) {
       'Final Fantasy VII was my favorite game growing up, so shaping these conversations with its creators and voice cast carried was a dream come true for me. I wanted the series to honor both the craft behind the remake and the emotional hold the original still has on people.':'Final Fantasy VII was my favorite game growing up, so shaping these conversations with its creators and voice cast was a dream come true for me. I wanted the series to honor both the craft behind the remake and the emotional hold the original still has on people.'
     };
     if (grammar[project.description]) project.description=grammar[project.description];
+    if (project.slug?.startsWith('doordash-espn')) {
+      project.description=project.description?.replace('with Conscious Minds and director Danielle LeFever','with West Productions and director Danielle LeFever');
+      if (typeof project.seoDescription==='string') project.seoDescription=project.seoDescription.replace('with Conscious Minds and director Danielle LeFever','with West Productions and director Danielle LeFever');
+    }
     if (!text(project.description) || /this is only a test/i.test(project.description))
       project.description = known.description || '';
     project.description = truncate(text(project.description),1200);
@@ -122,18 +126,21 @@ export function enrichContent(input,{repair=false}={}) {
     for (const name of ['agency','director'])
       if (typeof project[name]==='string') project[name]=truncate(text(project[name]),120);
       else if (repair) project[name]='';
-    project.client = credit(project.client) || known.client || truncate(text(project.agency),120);
+    project.client = credit(project.client); if (!project.client || project.client==='Jimmy Sudekum' || project.client==='Conde Nast') project.client = known.client || (project.client==='Conde Nast'?'Condé Nast':truncate(text(project.agency),120));
     project.role = truncate(text(project.role),80) || 'Editor';
     for (const name of ['agencyLabel','directorLabel'])
       if (project[name] !== undefined) project[name]=truncate(text(project[name]),40);
     const rawSlug = text(project.slug);
     project.slug = slugWithin(slugify(/[a-z0-9]/i.test(rawSlug) ? rawSlug : known.slug || text(project.title)));
     const title = text(project.title) || 'Project';
-    project.seoTitle = truncate(text(project.seoTitle) || title + ' | Edited by Jimmy Sudekum',180);
+    project.seoTitle = truncate(credit(text(project.seoTitle)) || title + ' | Edited by Jimmy Sudekum',180);
     project.seoDescription = text(project.seoDescription) || project.description;
+    const metaCopy={'ba-delta':'Emma and Chef Simon walk through a Delta One menu built on recognizable flavors, paired by master sommelier Andrea Robinson. Edited by Jimmy Sudekum.','starbucks-protein-drop':'Two friends raise their cups in front of wheat-pasted posters as Starbucks protein drinks hit the street. Edited by Jimmy Sudekum.'};
+    if (metaCopy[project.slug] && (!text(project.seoDescription) || project.seoDescription.endsWith('…') || project.seoDescription===project.description))
+      project.seoDescription=metaCopy[project.slug];
     if (project.seoDescription.length>360)
-      project.seoDescription=project.seoDescription.slice(0,357).replace(/\s+\S*$/,'')+'…';
-    project.alt = truncate(text(project.alt) || title + ', edited by Jimmy Sudekum',240);
+      project.seoDescription=project.seoDescription.slice(0,357).replace(/\s+\S*$/,'')+'.';
+    project.alt = truncate(credit(text(project.alt)) || title + ', edited by Jimmy Sudekum',240);
     const year = Math.trunc(number(project.year));
     project.year = year >= 0 && year <= 2100 ? year : known.year || 0;
     const duration = number(project.duration);
