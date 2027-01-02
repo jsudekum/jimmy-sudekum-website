@@ -198,7 +198,7 @@ test('generated metadata truncates or falls back inside validation limits', () =
     {...example.projects[0],id:'sb',title:'Starbucks Protein Drop',description:'',seoDescription:''}]});
   for (const project of known.projects) {
     assert.ok(project.description.length>360);
-    assert.ok(project.seoDescription.length<=360 && project.seoDescription.endsWith('…'));
+    assert.ok(project.seoDescription.length<=360 && project.seoDescription.endsWith('.'));
   }
   assert.equal(validate(known),'');
 
