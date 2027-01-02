@@ -255,6 +255,13 @@ function buildRail() {
   rail.hidden=false;
   updateRail();
 }
+for (const link of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.logo-link'))) link.addEventListener('click',event=>{
+  const project=projects.find(p=>p.slug===link.dataset.filmSlug);
+  if (!project || isOpen()) return; // No matching film: follow the /work link.
+  event.preventDefault();
+  history.pushState({...history.state,film:project.id,scroll:scrollY},'',location.pathname+'#film/'+project.slug);
+  sync();
+});
 new MutationObserver(updateRail).observe($('#viewer'),{attributes:true,attributeFilter:['open']});
 
 function sync() {

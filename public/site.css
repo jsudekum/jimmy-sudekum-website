@@ -82,7 +82,9 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 .email { display:inline-flex; align-items:center; min-height:44px; margin-top:2.18em; text-decoration-thickness:1px; }
 .client-marquee { width:min(76.25vw,1220px); height:64px; margin-left:max(3vw,var(--left)); overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); }
 .client-track { display:flex; width:max-content; animation:client-marquee 42s linear infinite; }
-.client-marquee:hover .client-track { animation-play-state:paused; }
+@media (hover:hover) and (pointer:fine) { .client-marquee:hover .client-track { animation-play-state:paused; } }
+.logo-link { display:flex; align-items:center; flex:none; }
+.logo-link:focus-visible { outline:3px solid var(--accent); outline-offset:5px; }
 .client-group { display:flex; align-items:center; gap:clamp(3rem,5vw,6.5rem); padding-right:clamp(3rem,5vw,6.5rem); }
 .client-group img { flex:none; width:auto; max-width:190px; object-fit:contain; }
 .logo-nike { height:64px; translate:0 4px; } .logo-delta { height:27px; max-width:185px; translate:0 1px; } .logo-square-enix { height:26px; max-width:205px; translate:0 1px; } .logo-starbucks { height:46px; }
