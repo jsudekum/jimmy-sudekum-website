@@ -100,7 +100,7 @@ test('versioned assets cache long-term and security headers are present',async t
   assert.equal((await request('/favicon.ico')).headers.get('content-type'),'image/x-icon');
   assert.equal((await request('/apple-touch-icon.png')).headers.get('content-type'),'image/png');
   const secure=await fetch(url+'/',{headers:{'x-forwarded-proto':'https'}});
-  assert.equal(secure.headers.get('strict-transport-security'),'max-age=31536000');
+  assert.equal(secure.headers.get('strict-transport-security'),'max-age=31536000; includeSubDomains');
 });
 
 test('uploads and video byte ranges',async t=>{
