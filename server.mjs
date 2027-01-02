@@ -477,7 +477,9 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
       fail(404,'Not found.');
     } catch (e) {
       if (!e.status) console.error(JSON.stringify({level:'error',method:req.method,path:new URL(req.url,'http://localhost').pathname,message:e.message}));
-      if (!res.headersSent) send(res,e.status || 500,{error:e.status?e.message:'The server could not complete this request.'});
+      const page404=e.status===404 && req.method==='GET' && !new URL(req.url,'http://localhost').pathname.startsWith('/api/');
+      if (!res.headersSent && page404) send(res,404,'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found | Jimmy Sudekum, Video Editor</title><meta name="robots" content="noindex"><style>@font-face{font-family:Bricolage;src:url(/fonts/bricolage-grotesque.woff2) format("woff2");font-weight:200 800}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#0b0b0b;color:#f3ede2;font-family:Bricolage,system-ui,sans-serif}main{padding:6vw}h1{font-size:clamp(64px,14vw,180px);line-height:.9;letter-spacing:-.04em;margin:0;font-weight:715}p{font-size:clamp(18px,2.4vw,28px)}a{color:#cd4828}</style></head><body><main><h1>404</h1><p>That page is gone. <a href="/">Jimmy Sudekum. Editor.</a> or <a href="/more-work">More work</a>.</p></main></body></html>','text/html',req);
+      else if (!res.headersSent) send(res,e.status || 500,{error:e.status?e.message:'The server could not complete this request.'});
       else res.destroy();
     }
   });
