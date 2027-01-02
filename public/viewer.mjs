@@ -61,18 +61,6 @@ async function play(project,media) {
   player.addEventListener('error',failed,{once:true});
   screen.replaceChildren(player);
   if (media.type==='embed') {
-    if (media.url.includes('player.vimeo.com')) {
-      const onMessage=event=>{
-        if (event.origin!=='https://player.vimeo.com' || event.source!==player.contentWindow) return;
-        let data=event.data;
-        try { data=typeof data==='string'?JSON.parse(data):data; } catch { return; }
-        if (data.event==='ready') player.contentWindow.postMessage(JSON.stringify({method:'addEventListener',value:'timeupdate'}),'https://player.vimeo.com');
-        if (data.event==='timeupdate' && data.data?.duration && data.data.duration-data.data.seconds<0.35)
-          player.contentWindow.postMessage(JSON.stringify({method:'pause'}),'https://player.vimeo.com');
-      };
-      addEventListener('message',onMessage);
-      player.addEventListener('load',()=>player.contentWindow?.postMessage(JSON.stringify({method:'addEventListener',value:'ready'}),'https://player.vimeo.com'),{once:true});
-    }
     player.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
     player.allowFullscreen=true;
     player.referrerPolicy='strict-origin-when-cross-origin';
