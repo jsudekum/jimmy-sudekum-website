@@ -132,9 +132,8 @@ async function check(name) {
     await waitSlide('.feature');
     await p.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({contentType:'text/html',body:'Video host'}));
     await p.locator('.feature:not([inert])').click();
-    await p.locator('.play').click();
     await p.locator('.screen iframe').waitFor();
-    assert.match(await p.locator('.screen iframe').getAttribute('src'),/^https:\/\/www.youtube-nocookie.com\/embed\/_aHRNjccJE8/);
+    assert.match(await p.locator('.screen iframe').getAttribute('src'),/^https:\/\/www.youtube-nocookie.com\/embed\/_aHRNjccJE8\?autoplay=1/);
     await p.goBack();
     await exit();
     await p.keyboard.press('ArrowLeft');
@@ -239,7 +238,6 @@ async function check(name) {
     assert.equal(new URL(live.url()).hash,'#sample-reel');
     await live.click('.feature:not([inert])');
     assert.equal(new URL(live.url()).hash,'#film/sample-reel');
-    await live.click('.play');
     await live.waitForFunction(()=>/** @type {HTMLVideoElement|null} */(document.querySelector('.screen video'))?.currentTime>.05);
     await live.keyboard.press('Escape');
     await live.locator('dialog[open]').waitFor({state:'detached'});
