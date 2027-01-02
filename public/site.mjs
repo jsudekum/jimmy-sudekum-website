@@ -219,7 +219,7 @@ function move(to,animate=true,keyboard=false) {
   }
   const panel=panels[target];
   // Keep keyboard focus on the panel that is now current instead of dropping it to <body>.
-  if (keyboard) (panel.matches('button')?panel:panel.querySelector('.cover-button,.more'))?.focus({preventScroll:true});
+  if (keyboard) (panel.matches('button')||panel.id==='bio'?panel:panel.querySelector('.cover-button'))?.focus({preventScroll:true});
   if (animate) {
     const slide=panel.dataset.id || panel.id;
     history.replaceState({slide},'',slide==='title'?'/':'/#'+(panel.dataset.slug || slide));
