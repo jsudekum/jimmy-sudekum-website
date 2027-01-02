@@ -37,8 +37,7 @@ export function hideFilm() {
     stop();
     viewer.close();
     viewer.classList.remove('closing');
-    if (byKeyboard) origin?.focus({preventScroll:true});
-    else /** @type {HTMLElement|null} */ (document.activeElement)?.blur();
+    origin?.focus({preventScroll:true});
   },reduced.matches?0:300);
 }
 
