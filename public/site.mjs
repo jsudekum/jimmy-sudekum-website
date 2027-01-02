@@ -294,8 +294,9 @@ function init(data) {
   look.textContent=designCSS(data.style);
   projects=data.projects.filter(p=>p.place!=='hidden');
   setNavHandler((dir,id)=>{
-    const i=projects.findIndex(p=>p.id===id);
-    const next=projects[(i+dir+projects.length)%projects.length];
+    const ordered=[...projects.filter(p=>p.place!=='grid'),...projects.filter(p=>p.place==='grid')];
+    const i=ordered.findIndex(p=>p.id===id);
+    const next=ordered[(i+dir+ordered.length)%ordered.length];
     if (next) location.hash='film/'+next.slug;
   });
   nameLinks(projects);
