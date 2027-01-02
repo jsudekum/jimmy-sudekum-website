@@ -108,7 +108,7 @@ function homeSchema(content,page) {
       '@type':'ListItem',position:i+1,url:origin+'/work/'+p.slug,name:p.title}))}
   ]};
 }
-function applyMeta(html,{title,description,url,image,type='website',schema}) {
+function applyMeta(html,{title,description,url,image,imageAlt='',type='website',schema}) {
   const set=(pattern,value)=>{ html=html.replace(pattern,()=>value); };
   set(/<title>[^<]*<\/title>/,'<title>'+escape(title)+'</title>');
   set(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+escape(description)+'">');
@@ -118,6 +118,10 @@ function applyMeta(html,{title,description,url,image,type='website',schema}) {
   set(/<meta property="og:description" content="[^"]*">/,'<meta property="og:description" content="'+escape(description)+'">');
   set(/<meta property="og:url" content="[^"]*">/,'<meta property="og:url" content="'+escape(url)+'">');
   set(/<meta property="og:image" content="[^"]*">/,'<meta property="og:image" content="'+escape(absolute(image))+'">');
+  const alt=imageAlt||'Jimmy Sudekum, video editor';
+  html=html.replace('</head>','<meta property="og:image:alt" content="'+escape(alt)+'">'
+    +(image?.includes('social-card')?'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">':'')
+    +'<meta name="twitter:image:alt" content="'+escape(alt)+'"></head>');
   set(/<meta name="twitter:title" content="[^"]*">/,'<meta name="twitter:title" content="'+escape(title)+'">');
   set(/<meta name="twitter:description" content="[^"]*">/,'<meta name="twitter:description" content="'+escape(description)+'">');
   set(/<meta name="twitter:image" content="[^"]*">/,'<meta name="twitter:image" content="'+escape(absolute(image))+'">');
@@ -133,20 +137,20 @@ function projectPage(content,project) {
   const embed=media?.type==='embed'
     ? '<iframe src="'+escape(media.url.replace('autoplay=1','autoplay=0'))+'" title="'+escape(project.title)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="eager"></iframe>'
     : '<video controls playsinline preload="metadata" poster="'+escape(project.poster)+'"><source src="'+escape(project.film)+'"></video>';
-  const credits=[['Client',project.client],['Role',project.role],[project.agencyLabel||'Agency',project.agency],
-    [project.directorLabel||'Director',project.director],['Year',project.year||'']]
+  const credits=[['Client',project.client],['Role',project.role],[project.agencyLabel||'Agency',project.agency===project.client?'':project.agency],
+    [project.directorLabel||'Director',project.director]]
     .filter(([,value])=>value).map(([label,value])=>'<div><dt>'+escape(label)+'</dt> <dd>'+escape(value)+'</dd></div>').join('');
-  const schema={'@context':'https://schema.org','@graph':[personSchema(content),{
+  const schema={'@context':'https://schema.org','@graph':[personSchema(content),...(project.uploadDate?[{
     '@type':'VideoObject',name:project.title,description:project.description,
     thumbnailUrl:[absolute(project.poster)],uploadDate:project.uploadDate||undefined,
     duration:isoDuration(project.duration),url,
     embedUrl:media?.type==='embed'?media.url.replace('autoplay=1','autoplay=0'):undefined,
     contentUrl:media?.type!=='embed'?absolute(project.film):undefined,
     creator:{'@id':origin+'/#jimmy-sudekum'},editor:{'@id':origin+'/#jimmy-sudekum'}
-  }]};
-  let html=template;
+  }]:[])]};
+  let html=template.replace('</head>','<meta name="theme-color" content="#f3ede2"></head>');
   html=applyMeta(html,{title:project.seoTitle,description:project.seoDescription,url,
-    image:project.poster,type:'video.other',schema});
+    image:project.poster,imageAlt:project.alt,type:'video.other',schema});
   const body=`<main class="project-page">
     <header><a href="/">Jimmy Sudekum<span>.</span> Editor.</a><a href="/more-work">More Work</a></header>
     <article>
@@ -395,7 +399,7 @@ export function createPortfolio({dataDir=resolve(process.env.DATA_DIR || join(ro
         const isMore=page!=='/';
         html=applyMeta(html,{
           title:isMore?'More Work | Jimmy Sudekum, Video Editor':content.seo.title,
-          description:isMore?'More commercial, branded, documentary, social, and game editing work by Jimmy Sudekum for Nike, Amazon, DoorDash, ESPN, Yahoo, Eucerin, and Airtable.':content.seo.description,
+          description:isMore?'More commercial, branded, documentary, social, and game editing work by Jimmy Sudekum for Nike, Amazon, Starbucks, DoorDash, ESPN, Yahoo, and Eucerin.':content.seo.description,
           url:origin+(isMore?'/more-work':'/'),image:content.seo.image,
           schema:homeSchema(content,isMore?'/more-work':'/')
         });
