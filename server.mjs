@@ -149,7 +149,8 @@ function projectPage(content,project) {
     creator:{'@id':origin+'/#jimmy-sudekum'},editor:{'@id':origin+'/#jimmy-sudekum'}
   }]:[])]};
   let html=template.replace('<meta name="theme-color" content="#f3ede2">','<meta name="theme-color" content="#0b0b0b">')
-    .replace(/<script type="module" src="\/site\.mjs"><\/script>/,'');
+    .replace(/<script type="module" src="\/site\.mjs[^"]*"><\/script>/,'')
+    .replace(/<script id="content"[^>]*>[\s\S]*?<\/script>/,'');
   html=applyMeta(html,{title:project.seoTitle,description:project.seoDescription,url,
     image:project.poster,imageAlt:project.alt,type:'video.other',schema});
   const body=`<main class="project-page">
