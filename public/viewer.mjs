@@ -106,7 +106,29 @@ export function showFilm(project,button) {
   // The project click is the user's activation; every embed (Vimeo, YouTube)
   // and direct video autoplays immediately, no intermediate play button.
   play(project,media);
-  viewer.querySelector('h2').textContent=project.title;
+  const heading=viewer.querySelector('h2');
+  heading.textContent=project.title;
+  heading.style.fontSize='';
+  requestAnimationFrame(()=>{
+    const style=getComputedStyle(heading);
+    const box=heading.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+    if (!box) return;
+    heading.style.fontSize='100px';
+    heading.style.whiteSpace='nowrap';
+    const range=document.createRange();
+    range.selectNodeContents(heading);
+    const width=range.getBoundingClientRect().width;
+    const fit=width ? 100*box/width : 100;
+    heading.style.whiteSpace='';
+    if (innerWidth<=700) {
+      if (fit<26 && heading.textContent.includes('|')) {
+        heading.style.whiteSpace='pre-line';
+        heading.textContent=heading.textContent.replace(/\s*\|\s*/,'\n');
+        heading.style.fontSize='30px';
+      } else heading.style.fontSize=Math.max(26,Math.min(44,fit))+'px';
+    }
+    else heading.style.fontSize='';
+  });
   credits.replaceChildren();
   const agency=project.agency && project.agency.toLowerCase()!==String(project.client||'').toLowerCase() ? project.agency : '';
   for (const [key,text] of [['Client',project.client],[project.agencyLabel || 'Agency',agency],[project.directorLabel || 'Director',project.director]]) {
