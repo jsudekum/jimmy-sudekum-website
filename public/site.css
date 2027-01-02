@@ -117,6 +117,10 @@ html:has(#deck:not([hidden])), html:has(dialog[open]) { overflow:hidden; overscr
 @keyframes conceal { to { opacity:0; transform:scale(.86) } }
 .feature, .tile, .exit { user-select:none; -webkit-user-select:none; }
 .cinema { width:100%; max-width:100%; margin:auto; }
+.screen-wrap { position:relative; }
+.swipe-zone { position:absolute; top:0; bottom:0; width:12%; z-index:1; touch-action:pan-y; }
+.swipe-zone.left { left:0; } .swipe-zone.right { right:0; }
+@media (hover:hover) and (pointer:fine) { .swipe-zone { display:none; } }
 .screen { display:grid; place-items:center; position:relative; width:100%; aspect-ratio:16/9; background:#000; overflow:hidden; }
 .screen iframe { background:#000; height:calc(100% + 2px); margin-bottom:-2px; }
 .viewer-nav { position:fixed; top:max(14px,var(--top)); left:max(3vw,var(--left)); z-index:2; display:flex; gap:2em; }

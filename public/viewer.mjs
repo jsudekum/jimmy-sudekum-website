@@ -173,8 +173,9 @@ viewer.addEventListener('touchstart',/** @param {TouchEvent} e */ e=>{
   gesture=e.touches.length===1 && !/** @type {Element} */ (e.target).closest('video, iframe') ? e.touches[0] : null;
 },{passive:true});
 viewer.addEventListener('touchend',/** @param {TouchEvent} e */ e=>{
-  if (!gesture || viewer.scrollTop>0) return;
-  const end=e.changedTouches[0], dy=end.clientY-gesture.clientY;
-  if (dy>65 && dy>Math.abs(end.clientX-gesture.clientX)*1.35) dismiss();
+  if (!gesture) return;
+  const end=e.changedTouches[0], dy=end.clientY-gesture.clientY, dx=end.clientX-gesture.clientX;
+  if (Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.35) navHandler?.(dx<0?1:-1,active);
+  else if (viewer.scrollTop===0 && dy>65 && dy>Math.abs(dx)*1.35) dismiss();
   gesture=null;
 },{passive:true});
